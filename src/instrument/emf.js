@@ -1,0 +1,177 @@
+/**
+ * The EMF meter: turns phone sensors into a needle position, 60 times a second.
+ *
+ *   sensors (sensors.js) ─┐
+ *   idle drift ───────────┼─> target (mG) ─> spring ─> needle ─> listeners (Meter.jsx)
+ *   haunting (director) ──┘
+ */
+import { click, isMuted } from '../audio/sounds.js';
+import { readSensors, resetSensorBaseline } from './sensors.js';
+
+export const GAUGE_MAX_MG = 20;
+export const RED_ZONE_MG = 15;
+
+const MS_PER_S = 1000;
+const MAX_FRAME_S = 0.05; // after a pause, do not simulate one giant step
+
+/** Idle drift: a base level, three slow waves that never line up, and a small random wander. */
+const IDLE = {
+  baseMg: 2,
+  waves: [
+    { mg: 0.9, radPerS: 0.37, phase: 0 },
+    { mg: 0.6, radPerS: 0.91, phase: 2 },
+    { mg: 0.35, radPerS: 2.3, phase: 0 },
+  ],
+  wanderMg: 1.2, // furthest the random part may stray
+  wanderPull: 0.9, // per second, back towards zero
+  wanderStrength: 0.55,
+  jitterMg: 0.25,
+  scaleWithSensors: 0.55, // real sensors already move the needle, so drift less
+  zeroedShare: 0.85, // how much of the drift Zero Calibrate removes
+};
+
+/** The needle is a mass on a spring; low damping makes it overshoot and quiver like a real one. */
+const NEEDLE = {
+  stiffness: 95,
+  damping: 11,
+  overshootMg: 1.5, // how far past full scale the needle can hit its stop
+  lowBounce: 0.3,
+  highBounce: 0.4,
+  restMg: 0.02, // closer to zero than this counts as at rest
+  restSpeed: 0.05,
+};
+
+/** The pretend thermometer. */
+const COLD_SPOT = { roomF: 68, swayF: 1.2, swayRadPerS: 0.05, dropAtFullScaleF: 6, followPerS: 0.8 };
+
+/** Geiger clicks come faster as the field rises: rate = base + gain * mG ^ curve. */
+const GEIGER = {
+  basePerS: 1.2,
+  gain: 1.1,
+  curve: 1.5,
+  maxPerS: 50,
+  volume: 0.18,
+  volumePerMg: 1 / 40,
+  maxExtraVolume: 0.5,
+};
+
+const HAUNT_CALM = { fieldMg: 0, jitterMg: 0, coldF: 0 };
+
+let live = false; // powered on, or being haunted
+let needleMg = 0;
+let needleSpeed = 0;
+let peakMg = 0;
+let wander = 0;
+let zeroOffsetMg = 0;
+let temperatureF = COLD_SPOT.roomF;
+let haunt = HAUNT_CALM;
+let lastFrameMs = 0;
+let frameId = null; // null while the loop is stopped
+
+const listeners = new Set();
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const randomAround = (spread) => (Math.random() - 1 / 2) * spread;
+
+function idleDrift(seconds) {
+  const waves = IDLE.waves.reduce((sum, w) => sum + w.mg * Math.sin(w.radPerS * seconds + w.phase), 0);
+  return IDLE.baseMg + waves + wander;
+}
+
+function stepWander(dt) {
+  const push = randomAround(2) * IDLE.wanderStrength * Math.sqrt(dt); // sqrt keeps it frame-rate independent
+  wander = clamp(wander - wander * IDLE.wanderPull * dt + push, -IDLE.wanderMg, IDLE.wanderMg);
+}
+
+function targetField(seconds, dt) {
+  const sensors = readSensors(dt);
+  if (!live) return 0;
+  const scale = sensors.source === 'SIM' ? 1 : IDLE.scaleWithSensors;
+  const drift = Math.max(0, (idleDrift(seconds) - zeroOffsetMg) * scale);
+  const jitter = randomAround(IDLE.jitterMg + haunt.jitterMg);
+  return clamp(drift + sensors.fieldMg + haunt.fieldMg + jitter, 0, GAUGE_MAX_MG + NEEDLE.overshootMg);
+}
+
+function stepNeedle(target, dt) {
+  needleSpeed += (NEEDLE.stiffness * (target - needleMg) - NEEDLE.damping * needleSpeed) * dt;
+  needleMg += needleSpeed * dt;
+  const highStop = GAUGE_MAX_MG + NEEDLE.overshootMg;
+  if (needleMg < 0) {
+    needleMg = 0;
+    needleSpeed = Math.abs(needleSpeed) * NEEDLE.lowBounce;
+  } else if (needleMg > highStop) {
+    needleMg = highStop;
+    needleSpeed = -Math.abs(needleSpeed) * NEEDLE.highBounce;
+  }
+}
+
+function stepTemperature(shownMg, seconds, dt) {
+  const sway = COLD_SPOT.swayF * Math.sin(COLD_SPOT.swayRadPerS * seconds);
+  const drop = (shownMg / GAUGE_MAX_MG) * COLD_SPOT.dropAtFullScaleF + haunt.coldF;
+  temperatureF += (COLD_SPOT.roomF + sway - drop - temperatureF) * COLD_SPOT.followPerS * dt;
+}
+
+function maybeClick(shownMg, dt) {
+  if (!live || isMuted()) return;
+  const perSecond = Math.min(GEIGER.maxPerS, GEIGER.basePerS + GEIGER.gain * shownMg ** GEIGER.curve);
+  if (Math.random() < perSecond * dt) {
+    click(GEIGER.volume + Math.min(GEIGER.maxExtraVolume, shownMg * GEIGER.volumePerMg));
+  }
+}
+
+function frame(nowMs) {
+  const dt = clamp((nowMs - lastFrameMs) / MS_PER_S, 0, MAX_FRAME_S);
+  const seconds = nowMs / MS_PER_S;
+  lastFrameMs = nowMs;
+
+  stepWander(dt);
+  stepNeedle(targetField(seconds, dt), dt);
+  const shownMg = clamp(needleMg, 0, GAUGE_MAX_MG);
+  if (live) peakMg = Math.max(peakMg, shownMg);
+  stepTemperature(shownMg, seconds, dt);
+  maybeClick(shownMg, dt);
+
+  const reading = { fieldMg: shownMg, peakMg, temperatureF, source: readSensors(0).source };
+  listeners.forEach((listener) => listener(reading));
+
+  const atRest = needleMg < NEEDLE.restMg && Math.abs(needleSpeed) < NEEDLE.restSpeed;
+  frameId = live || !atRest ? requestAnimationFrame(frame) : null;
+}
+
+function startLoop() {
+  if (frameId !== null || document.hidden) return;
+  lastFrameMs = performance.now();
+  frameId = requestAnimationFrame(frame);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && frameId !== null) {
+    cancelAnimationFrame(frameId);
+    frameId = null;
+  } else startLoop(); // stops by itself once the needle is at rest
+});
+
+/** Lights the meter up (or lets the needle fall back to zero). */
+export function setLive(on) {
+  live = on;
+  if (on) startLoop();
+}
+
+/** Zero Calibrate: treats the present surroundings as normal and forgets the peak. */
+export function zero() {
+  zeroOffsetMg = Math.max(0, idleDrift(performance.now() / MS_PER_S) * IDLE.zeroedShare);
+  resetSensorBaseline();
+  peakMg = 0;
+}
+
+/** Lets the haunting director push the readings. Call with no argument to stop. */
+export const setHaunt = (influence = {}) => {
+  haunt = { ...HAUNT_CALM, ...influence };
+};
+
+export const getPeak = () => peakMg;
+
+/** `listener` receives { fieldMg, peakMg, temperatureF, source } every frame. */
+export function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}

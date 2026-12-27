@@ -1,0 +1,28 @@
+import { useDraft } from '../../hooks/useDraft.js';
+import Sheet from '../ui/Sheet.jsx';
+import Tabs from '../ui/Tabs.jsx';
+import HelpTab from './menu/HelpTab.jsx';
+import ProfileTab from './menu/ProfileTab.jsx';
+import SettingsTab from './menu/SettingsTab.jsx';
+import ShareTab from './menu/ShareTab.jsx';
+
+const TABS = [
+  { id: 'help', label: 'HELP' },
+  { id: 'profile', label: 'PROFILE' },
+  { id: 'share', label: 'SHARE' },
+  { id: 'settings', label: 'SETTINGS' },
+];
+
+/** `onOpen(layer)` opens another screen on top of the menu. */
+export default function Menu({ onClose, onOpen, say }) {
+  const [tab, setTab] = useDraft('menu-tab', TABS[0].id); // Back returns to the same tab
+  return (
+    <Sheet title="Menu" onClose={onClose}>
+      <Tabs tabs={TABS} active={tab} onSelect={setTab} />
+      {tab === 'help' && <HelpTab onOpen={onOpen} />}
+      {tab === 'profile' && <ProfileTab say={say} />}
+      {tab === 'share' && <ShareTab />}
+      {tab === 'settings' && <SettingsTab say={say} />}
+    </Sheet>
+  );
+}

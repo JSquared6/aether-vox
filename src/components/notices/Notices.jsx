@@ -1,0 +1,106 @@
+import { useRef, useState } from 'react';
+import { GUIDE } from '../../content/guide.js';
+import { useSaveTrouble } from '../../hooks/useData.js';
+import { useDialog } from '../../hooks/useDialog.js';
+import { exportBackup } from '../exportBackup.js';
+import Button from '../ui/Button.jsx';
+
+/** Asks politely whether to update now. The new version is already downloaded. */
+function UpdateNotice({ onUpdate, onLater }) {
+  return (
+    <div role="alertdialog" aria-label="Update available" className="notice-card panel">
+      <p className="text-sm">
+        <b>A new version of Aether Vox is ready.</b> Update now? It takes a moment, your cases and tapes stay
+        safe, and we will show you what is new.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="text-sm" onClick={onLater}>
+          LATER
+        </Button>
+        <Button look="primary" className="text-sm" onClick={onUpdate}>
+          UPDATE
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const SAVE_TROUBLE_TEXT = {
+  unreadable:
+    'Your saved cases could not be opened. They are still on this phone, but nothing new is being saved. Check for an app update, then try again.',
+  full: 'Your phone is out of space, so nothing new is being saved. Save a backup now, then free some space.',
+  failed: 'Saving is not working. Save a backup now so nothing is lost.',
+  mirror: 'Your phone is almost out of space. Save a backup soon.',
+};
+
+/** Warns when saving fails. A dismissed warning stays away until the problem changes. */
+export function SaveWarning({ say }) {
+  const trouble = useSaveTrouble();
+  const [dismissed, setDismissed] = useState(null);
+  if (!trouble || trouble === dismissed) return null;
+  const kind = trouble.level === 'failed' && trouble.quota ? 'full' : trouble.level;
+  return (
+    <div role="alert" className="notice-card panel">
+      <p className="text-sm">{SAVE_TROUBLE_TEXT[kind]}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="text-sm" onClick={() => setDismissed(trouble)}>
+          DISMISS
+        </Button>
+        <Button look="primary" className="text-sm" onClick={async () => say(await exportBackup())}>
+          SAVE A BACKUP
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Help mode's explanation card. `topic` is a key in content/guide.js, or null before the first tap. */
+export function HelpCard({ topic, onDone }) {
+  const card = useRef(null);
+  useDialog(card, onDone);
+  const { title, text } = GUIDE[topic] ?? {
+    title: 'Help mode',
+    text: 'Tap any control to learn what it does. Nothing will switch on.',
+  };
+  return (
+    <div ref={card} tabIndex={-1} role="status" className="notice-card panel">
+      <h2 className="paper-label title self-start">{title}</h2>
+      <p className="text-sm">{text}</p>
+      <Button look="primary" className="text-sm" onClick={onDone}>
+        DONE
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Offers shown over the unit when no screen is open: an update first, otherwise installing the app.
+ * `updater` comes from useAppUpdate(); `onInstall` is null when there is nothing to offer.
+ */
+export function UnitNotices({ updater, onInstall }) {
+  if (updater.updateReady) return <UpdateNotice onUpdate={updater.update} onLater={updater.later} />;
+  if (!onInstall) return null;
+  return (
+    <button type="button" className="install-chip dymo" onClick={onInstall}>
+      INSTALL APP
+    </button>
+  );
+}
+
+/** Why a recording failed and what to do about it. Stays until it is dismissed. */
+export function RecordingProblem({ text, onDone }) {
+  return (
+    <div role="alert" className="notice-card panel">
+      <h2 className="paper-label title">Recorder</h2>
+      <p className="text-sm">{text}</p>
+      <Button look="primary" className="text-sm" onClick={onDone}>
+        OK
+      </Button>
+    </div>
+  );
+}
+
+/** The status line's message, repeated on top of an open screen that would otherwise hide it. */
+export function Toast({ text }) {
+  return <div role="status">{text && <p className="toast notice">{text}</p>}</div>;
+}

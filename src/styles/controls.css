@@ -1,0 +1,208 @@
+/* ---------- gauge ---------- */
+.bezel {
+  border-radius: 14px;
+  padding: 8px;
+}
+.gauge-face {
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 85%, #ffd27a 0%, #e69a2c 45%, #8a4a0c 100%);
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.85),
+    inset 0 0 3px #000;
+  transition: filter 0.4s;
+}
+.gauge-face.off {
+  filter: brightness(0.22) saturate(0.6);
+}
+.gauge-face.haunted {
+  filter: brightness(0.75) saturate(1.5);
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.25) 0%,
+    rgba(255, 255, 255, 0.04) 35%,
+    transparent 36%
+  );
+}
+
+/* ---------- toggle switch ---------- */
+.sw {
+  width: 56px;
+  height: 64px;
+  position: relative;
+  border-radius: 10px;
+  background: #14100c;
+  border: 1px solid #000;
+  box-shadow: inset 0 2px 6px #000;
+  cursor: pointer;
+}
+.sw .collar {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+}
+.sw .lever {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 26px;
+  margin-left: -5px;
+  margin-top: -24px;
+  border-radius: 5px 5px 3px 3px;
+  transform-origin: 50% 100%;
+  transition: transform 0.09s cubic-bezier(0.3, 1.6, 0.6, 1);
+  background: linear-gradient(90deg, #8d8d8d, #f5f5f5 40%, #777);
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.7);
+}
+.sw .lever::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -2px;
+  width: 14px;
+  height: 12px;
+  border-radius: 7px;
+  background: radial-gradient(circle at 35% 30%, #fff, #999 60%, #555);
+}
+.sw[aria-checked='false'] .lever {
+  transform: rotate(156deg);
+}
+.sw[aria-checked='true'] .lever {
+  transform: rotate(22deg);
+}
+.lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3a1a08;
+  box-shadow: inset 0 0 2px #000;
+}
+.lamp.on {
+  background: var(--amber);
+  box-shadow: 0 0 8px 2px rgba(255, 170, 60, 0.9);
+}
+.lamp.red.on {
+  background: #ff3a2a;
+  box-shadow: 0 0 9px 3px rgba(255, 50, 30, 0.9);
+}
+
+/* ---------- knob ---------- */
+.knob {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  position: relative;
+  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  background: conic-gradient(
+    from 20deg,
+    var(--brass-light),
+    var(--brass-dark),
+    var(--brass-light),
+    #6b4f14,
+    var(--brass-light),
+    var(--brass-dark),
+    var(--brass-light)
+  );
+  box-shadow:
+    inset 0 0 0 5px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 7px rgba(255, 255, 255, 0.15),
+    0 4px 8px rgba(0, 0, 0, 0.8);
+}
+.knob::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 5px;
+  height: 17px;
+  margin-left: -2.5px;
+  background: #2a1d08;
+  border-radius: 3px;
+}
+.knob::after {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f2d98f, var(--brass-dark) 70%);
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- reels ---------- */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.reel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.reel.run {
+  animation: spin 1.1s linear infinite;
+}
+.reel.rev {
+  animation-direction: reverse;
+}
+.reel.slow {
+  animation-duration: 1.5s;
+}
+
+/* ---------- buttons ---------- */
+.pbtn {
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 8px;
+  transition: transform 0.08s;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.pbtn:active {
+  transform: scale(0.95);
+}
+.pbtn[disabled] {
+  opacity: 0.45;
+}
+.keycap {
+  background: linear-gradient(180deg, #4a4038, #2a221c);
+  border: 1px solid #000;
+  color: var(--paper);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 0 #0b0806,
+    0 4px 6px rgba(0, 0, 0, 0.6);
+}
+.keycap:active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 0 #0b0806;
+  transform: translateY(2px) scale(0.97);
+}
+.keycap.rec {
+  color: #ffd0c8;
+}
+.keycap.rec.active {
+  background: linear-gradient(180deg, #b52a1c, #6a150c);
+  box-shadow:
+    0 0 14px rgba(255, 60, 40, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.keycap.sel {
+  background: linear-gradient(180deg, #dcae52, #b58a34);
+  color: #1d1406;
+}

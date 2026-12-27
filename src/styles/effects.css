@@ -1,0 +1,80 @@
+/* ---------- screws: small to look at, 48px to tap ---------- */
+.screw {
+  display: block;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--brass-light), var(--brass-dark) 70%, #4a3510);
+  box-shadow: 0 1px 2px #000;
+}
+.screw::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 10px;
+  height: 2px;
+  background: #2a1d08;
+  transform: rotate(20deg);
+}
+.screw.turned::before {
+  transform: rotate(55deg);
+}
+.screw::after {
+  content: '';
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 48px;
+  height: 48px;
+}
+
+/* ---------- haunting effects ----------
+   SAFETY: nothing here may flash. The only flashing is .flash-overlay, timed by instrument/director.js
+   at under 3 flashes a second because of photosensitive epilepsy. */
+.shaking {
+  animation: shake 0.12s linear infinite alternate;
+}
+@keyframes shake {
+  from {
+    transform: translateX(-2px);
+  }
+  to {
+    transform: translateX(2px);
+  }
+}
+.red-vignette {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: var(--layer-vignette);
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(120, 0, 0, 0.6));
+}
+.flash-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #ffe9c0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: var(--layer-flash);
+}
+.flash-overlay.on {
+  opacity: 0.85;
+}
+
+/* People who ask their phone for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

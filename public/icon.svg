@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#3a2412"/><stop offset="1" stop-color="#0d0805"/></radialGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3a8"/><stop offset=".45" stop-color="#b08a32"/><stop offset="1" stop-color="#5e4412"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#fff1c2"/><stop offset=".25" stop-color="#ffb347"/><stop offset=".7" stop-color="#c86a10" stop-opacity=".55"/><stop offset="1" stop-color="#c86a10" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset=".3" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity=".12"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="#160e08" stroke="url(#brass)" stroke-width="16"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#7a5c1c" stroke-width="2"/>
+  <g stroke="#d9b45a" stroke-width="5" stroke-linecap="round">
+    <path d="M256 92v22M256 398v22M92 256h22M398 256h22M140 140l16 16M372 372l-16-16M140 372l16-16M372 140l-16 16"/>
+  </g>
+  <g stroke="#b08a32" stroke-width="2.5">
+    <path d="M178 112l6 10M334 112l-6 10M112 178l10 6M400 178l-10 6M112 334l10-6M400 334l-10-6M178 400l6-10M334 400l-6-10"/>
+  </g>
+  <ellipse cx="256" cy="262" rx="150" ry="140" fill="url(#glow)" opacity=".9"/>
+  <path d="M200 318V220c0-58 26-98 56-98s56 40 56 98v98z" fill="#2a1604" fill-opacity=".55" stroke="#ffd58a" stroke-opacity=".7" stroke-width="5"/>
+  <rect x="234" y="176" width="44" height="124" rx="10" fill="#ffb347" fill-opacity=".35" stroke="#ffe2a8" stroke-width="4"/>
+  <path d="M256 150v150" stroke="#fff6dc" stroke-width="7" stroke-linecap="round"/>
+  <path d="M236 200h40M236 232h40M236 264h40" stroke="#ffe2a8" stroke-width="3" opacity=".8"/>
+  <path d="M200 318V220c0-58 26-98 56-98s56 40 56 98v98z" fill="url(#glass)"/>
+  <rect x="192" y="318" width="128" height="40" rx="8" fill="url(#brass)" stroke="#3d2c0a" stroke-width="3"/>
+  <path d="M192 338h128" stroke="#3d2c0a" stroke-width="3" opacity=".5"/>
+  <g fill="#d9b45a"><rect x="214" y="358" width="9" height="26" rx="3"/><rect x="236" y="358" width="9" height="30" rx="3"/><rect x="267" y="358" width="9" height="30" rx="3"/><rect x="289" y="358" width="9" height="26" rx="3"/></g>
+</svg>

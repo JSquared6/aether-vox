@@ -1,0 +1,66 @@
+/* ---------- names used in every style file ---------- */
+:root {
+  /* colours */
+  --brass-light: #f6e3a8;
+  --brass: #d9b45a;
+  --brass-mid: #b08a32;
+  --brass-dark: #8a6a22;
+  --brass-shadow: #7a5c1c;
+  --amber: #ffb347;
+  --paper: #e8dcc0;
+  --ink: #2a1d10;
+  --night: #120c08;
+  --edge: #4a3a28;
+
+  /* what lies on top of what: higher covers lower */
+  --layer-install: 40; /* install button */
+  --layer-scrim: 49; /* dark area behind a drawer */
+  --layer-sheet: 50; /* drawers */
+  --layer-notice: 70; /* update offer, warnings, help card */
+  --layer-toast: 75; /* short messages while a drawer is open */
+  --layer-vignette: 80; /* red edges in stage 3 */
+  --layer-flash: 90; /* strobe */
+  --layer-landing: 95; /* first page */
+  --layer-tour: 96; /* walkthrough */
+
+  /* space taken by notches and rounded corners */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+* {
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior-y: none;
+  color: var(--paper);
+  font-family: 'Courier New', Courier, ui-monospace, monospace;
+  background: var(--night);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+/* 16px or larger: iPhones zoom the page in when a smaller field is tapped. */
+input,
+textarea {
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+button {
+  font-family: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}

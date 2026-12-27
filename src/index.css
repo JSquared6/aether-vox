@@ -1,0 +1,10 @@
+/* The app's styles, one file per area. Later files win over earlier ones. */
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+@import './styles/base.css'; /* names for colours and layers, page defaults */
+@import './styles/surfaces.css'; /* walnut, leather, brass, labels */
+@import './styles/controls.css'; /* meter, switches, knob, reels, buttons */
+@import './styles/layout.css'; /* where things sit on the unit, per screen size */
+@import './styles/screens.css'; /* drawers, notices, walkthrough, first page */
+@import './styles/effects.css'; /* screws, haunting, reduced motion */
