@@ -14,14 +14,15 @@ export default function Landing({ onEnter, onInstall }) {
           <img src="icon.svg" alt="" width="72" height="72" className="rounded-xl" />
           <div className="nameplate brushed stamped flex-1">
             <h1 className="text-lg tracking-[.18em]">AETHER VOX</h1>
-            <p className="text-[10px] tracking-[.2em]">1974 FIELD UNIT</p>
+            <p className="text-xs tracking-[.2em]">1974 FIELD UNIT</p>
           </div>
         </header>
         <section className="panel p-3 flex flex-col gap-2">
           <h2 className="paper-label title">What is this?</h2>
           <p className="text-sm">
             A pretend 1970s ghost-hunting kit for your phone. Watch the needle, record strange sounds, listen
-            to the Spirit Box and write up your cases. It is a game: nothing here detects real ghosts.
+            to the Spirit Box, and go on The Hunt: a ghost story round your own home, where you choose what
+            happens. It is a game: nothing here detects real ghosts.
           </p>
           <p className="text-sm">Everything stays on your phone. No account, no ads, no tracking.</p>
         </section>

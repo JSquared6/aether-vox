@@ -1,5 +1,6 @@
 /** Short one-shot sounds, all synthesized. Frequencies in Hz, times in seconds, volumes 0 to 1. */
 import { liveAudio } from './context.js';
+import { randomIn } from '../random.js';
 
 export { isMuted } from './context.js';
 
@@ -29,10 +30,8 @@ const RATCHET = { clicks: 4, gapMs: 45, volume: 0.25 };
 const SWEEP = { fromHz: 400, toHz: [3000, 5000], q: 2.5, attack: 0.05 };
 const STATIC_TICK = { aboveHz: [800, 2500], attack: 0.004, length: [0.05, 0.18] };
 
-const randomIn = ([min, max]) => min + Math.random() * (max - min);
-
 /** A gain node that rises fast and fades out, so notes never end with a pop. */
-export function fadingGain({ ctx, master }, { volume, attack, length, delay = 0 }) {
+function fadingGain({ ctx, master }, { volume, attack, length, delay = 0 }) {
   const start = ctx.currentTime + delay;
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(SILENCE, start);

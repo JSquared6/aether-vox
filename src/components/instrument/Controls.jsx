@@ -12,22 +12,22 @@ export function Toggle({ label, on, onChange, lamp = 'amber', help }) {
     onChange(!on);
   };
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      className="control"
+      data-help={help}
+      onClick={flip}
+    >
       <span className={`lamp ${lamp} ${on ? 'on' : ''}`} />
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        className="sw"
-        data-help={help}
-        onClick={flip}
-      >
+      <span className="sw">
         <span className="collar brass" />
         <span className="lever" />
-      </button>
+      </span>
       <span className="paper-label">{label}</span>
-    </div>
+    </button>
   );
 }
 
@@ -41,16 +41,9 @@ export function Knob({ label, onTurn, help }) {
     onTurn();
   };
   return (
-    <div className="flex flex-col items-center gap-1.5">
-      <button
-        type="button"
-        aria-label={label}
-        className="knob"
-        data-help={help}
-        style={{ transform: `rotate(${turns * KNOB_TURN_DEG}deg)` }}
-        onClick={turn}
-      />
+    <button type="button" aria-label={label} className="control" data-help={help} onClick={turn}>
+      <span className="knob" style={{ transform: `rotate(${turns * KNOB_TURN_DEG}deg)` }} />
       <span className="paper-label">{label}</span>
-    </div>
+    </button>
   );
 }

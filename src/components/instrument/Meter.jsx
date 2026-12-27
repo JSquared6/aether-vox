@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { GAUGE_MAX_MG, RED_ZONE_MG, subscribe } from '../../instrument/emf.js';
+import SpiritWord from './SpiritWord.jsx';
 
 /** The dial's geometry, in SVG units and degrees from straight up. */
 const DIAL = {
@@ -79,8 +80,8 @@ function Scale() {
   );
 }
 
-/** The backlit analog meter with its digital readout. It updates the page directly, 60 times a second. */
-export default function Meter({ live, haunted }) {
+/** The backlit analog meter with its digital readout. It updates the page directly, 60 times a second. `word`: see SpiritWord. */
+export default function Meter({ live, haunted, word }) {
   const needle = useRef(null);
   const field = useRef(null);
   const peak = useRef(null);
@@ -134,6 +135,7 @@ export default function Meter({ live, haunted }) {
             </g>
             <circle cx={DIAL.x} cy={DIAL.y} r="13" fill="#2a1d08" stroke="#d9b45a" strokeWidth="3" />
           </svg>
+          <SpiritWord text={word} />
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 shrink-0">
@@ -148,7 +150,7 @@ export default function Meter({ live, haunted }) {
             PEAK <span ref={peak}>0.0</span> <span className="normal-case">mG</span>
           </span>
           <span className="paper-label">
-            COLD SPOT <span ref={temperature}>68.0</span>°F · SIM
+            COLD SPOT <span ref={temperature}>68.0</span>°F
           </span>
         </div>
         <span ref={source} className="dymo">

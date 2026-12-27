@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react';
-import { decodeTape, playClip, stopPlayback } from '../../audio/evp.js';
-import { isMuted } from '../../audio/sounds.js';
+import { decodeTape } from '../../audio/evp.js';
 import { PLAYBACK_MODES } from '../../content/playback.js';
-import { LIMITS, removeTape, TAPE_CATEGORIES, TAPE_GRADES, updateTape } from '../../data/index.js';
+import {
+  canReadTapes,
+  LIMITS,
+  removeTape,
+  TAPE_CATEGORIES,
+  TAPE_GRADES,
+  updateTape,
+} from '../../data/index.js';
+import { isBusy } from '../../device/busy.js';
 import { BUZZ, haptic } from '../../device/haptic.js';
 import { useArmed } from '../../hooks/useArmed.js';
+import { focusOpenDialog } from '../../hooks/useDialog.js';
 import { useOnLeave } from '../../hooks/useOnLeave.js';
+import { useTapePlayer } from '../../hooks/useTapePlayer.js';
 import { formatDate } from '../format.js';
 import Button from '../ui/Button.jsx';
 import Field from '../ui/Field.jsx';
 import Sheet from '../ui/Sheet.jsx';
-import Tabs from '../ui/Tabs.jsx';
+import Tabs, { TabPanel } from '../ui/Tabs.jsx';
 import TapeSpectrogram from './TapeSpectrogram.jsx';
 
 /** One choice out of several. `options` is a list of values; `labelOf` turns one into its button text. */
@@ -41,9 +50,17 @@ function Choice({ label, options, value, labelOf, onChoose }) {
 
 function TapeDetails({ tape, say }) {
   const [sound, setSound] = useState(null);
-  const [playing, setPlaying] = useState(null); // id of the mode being played
+  const { playing, toggle } = useTapePlayer(say);
   const [title, setTitle] = useState(tape.title);
-  const [armed, onDelete] = useArmed(() => removeTape(tape.id).catch(() => say('COULD NOT DELETE THE TAPE')));
+  const [armed, onDelete] = useArmed(async () => {
+    try {
+      await removeTape(tape.id);
+      say('TAPE DELETED');
+      focusOpenDialog();
+    } catch {
+      say('COULD NOT DELETE THE TAPE');
+    }
+  });
 
   const change = (patch) => updateTape(tape.id, patch).catch(() => say('NOT SAVED · YOUR PHONE MAY BE FULL'));
   const saveTitle = () => {
@@ -53,24 +70,9 @@ function TapeDetails({ tape, say }) {
 
   useEffect(() => {
     decodeTape(tape).then(setSound, () => say('THIS TAPE CANNOT BE READ'));
-    return stopPlayback;
     // Decode once per tape: renaming or sorting it does not change the sound.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tape.id]);
-
-  const toggle = (mode) => {
-    if (playing === mode) {
-      stopPlayback();
-      return;
-    }
-    if (isMuted()) {
-      say('SOUND IS OFF · FLIP THE SOUND SWITCH');
-      return;
-    }
-    const seconds = playClip(sound, mode, () => setPlaying(null));
-    if (seconds > 0) setPlaying(mode);
-    else say('SOUND IS BLOCKED · TAP AGAIN');
-  };
 
   return (
     <>
@@ -84,7 +86,7 @@ function TapeDetails({ tape, say }) {
             aria-pressed={playing === id}
             aria-label={`Play ${label}`}
             disabled={!sound}
-            onClick={() => toggle(id)}
+            onClick={() => toggle(tape, id)}
           >
             {playing === id ? '■' : '▶'} {label}
           </Button>
@@ -112,8 +114,8 @@ function TapeDetails({ tape, say }) {
         labelOf={(grade) => grade || 'NONE'}
         onChoose={(grade) => change({ grade })}
       />
-      <p className="text-xs text-paper/70">A = clear voice, B = fairly clear, C = faint and uncertain.</p>
-      <Button className="self-end text-xs px-3" onClick={onDelete}>
+      <p className="text-sm text-paper/70">A = clear voice, B = fairly clear, C = faint and uncertain.</p>
+      <Button look={armed ? 'danger' : 'plain'} className="self-end text-xs px-3" onClick={onDelete}>
         {armed ? 'TAP AGAIN TO DELETE' : 'DELETE TAPE'}
       </Button>
     </>
@@ -129,18 +131,36 @@ function TapeCard({ tape, open, onToggle, say }) {
         aria-expanded={open}
         onClick={onToggle}
       >
-        <span className="min-w-0">
-          <span className="block text-sm font-bold truncate">{tape.title || 'Untitled tape'}</span>
-          <span className="block text-xs text-paper/70">{formatDate(tape.ts)}</span>
+        <span className="min-w-0 flex flex-col gap-1">
+          <span className="text-sm font-bold break-words">{tape.title || 'Untitled tape'}</span>
+          <span className="flex flex-wrap items-center gap-1 text-xs text-paper/70">
+            {formatDate(tape.ts)}
+            <span className="paper-label">{tape.category}</span>
+            {tape.grade && <span className="paper-label">CLASS {tape.grade}</span>}
+          </span>
         </span>
-        <span className="flex gap-1 shrink-0">
-          <span className="paper-label">{tape.category}</span>
-          {tape.grade && <span className="paper-label">CLASS {tape.grade}</span>}
-          <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-        </span>
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {open && <TapeDetails tape={tape} say={say} />}
     </article>
+  );
+}
+
+function NoTapes() {
+  const [readable, setReadable] = useState(true);
+  useEffect(() => {
+    canReadTapes().then(setReadable);
+  }, []);
+  if (!readable)
+    return (
+      <p className="notice">Your tapes could not be opened. Close the app completely, then open it again.</p>
+    );
+  return (
+    <p className="text-sm text-paper/70">
+      {isBusy()
+        ? 'Recording… your tape will appear here in a moment.'
+        : 'No tapes yet. Press REC on the unit and stay quiet.'}
+    </p>
   );
 }
 
@@ -150,27 +170,32 @@ export default function TapeLibrary({ tapes, onClose, say }) {
   const [openId, setOpenId] = useState(null);
   const inCategory = (category) => tapes.filter((tape) => category === 'all' || tape.category === category);
   const tabs = ['all', ...TAPE_CATEGORIES]
-    .filter((category) => category === 'all' || inCategory(category).length > 0)
+    .filter((category) => category === 'all' || category === filter || inCategory(category).length > 0)
     .map((category) => ({ id: category, label: `${category.toUpperCase()} ${inCategory(category).length}` }));
-  const shown = inCategory(filter);
+  // An open tape stays in view even when it has just been sorted into another category.
+  const shown = tapes.filter((tape) => tape.id === openId || inCategory(filter).includes(tape));
+  const selectTab = (category) => {
+    setOpenId(null);
+    setFilter(category);
+  };
   return (
-    <Sheet title="Tapes" onClose={onClose}>
-      {tapes.length === 0 && (
-        <p className="text-sm text-paper/70">No tapes yet. Press REC on the unit and stay quiet.</p>
-      )}
-      {tapes.length > 0 && <Tabs tabs={tabs} active={filter} onSelect={setFilter} />}
-      {tapes.length > 0 && shown.length === 0 && (
-        <p className="text-sm text-paper/70">Nothing left in this category.</p>
-      )}
-      {shown.map((tape) => (
-        <TapeCard
-          key={tape.id}
-          tape={tape}
-          open={openId === tape.id}
-          onToggle={() => setOpenId(openId === tape.id ? null : tape.id)}
-          say={say}
-        />
-      ))}
+    <Sheet title="Tapes" tall={tapes.length > 0} onClose={onClose}>
+      {tapes.length === 0 && <NoTapes />}
+      {tapes.length > 0 && <Tabs name="tapes" tabs={tabs} active={filter} onSelect={selectTab} />}
+      <TabPanel name="tapes">
+        {tapes.length > 0 && shown.length === 0 && (
+          <p className="text-sm text-paper/70">Nothing left in this category.</p>
+        )}
+        {shown.map((tape) => (
+          <TapeCard
+            key={tape.id}
+            tape={tape}
+            open={openId === tape.id}
+            onToggle={() => setOpenId(openId === tape.id ? null : tape.id)}
+            say={say}
+          />
+        ))}
+      </TabPanel>
     </Sheet>
   );
 }

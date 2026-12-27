@@ -24,6 +24,8 @@ export const LIMITS = {
   peakMilligauss: 99.9,
   tapeSeconds: 120,
   tapeBytes: 4 * 1024 * 1024,
+  huntSteps: 100, // counters and lists inside a hunt
+  endings: 500,
 };
 
 /** The largest time a JavaScript Date can hold, in ms. */
@@ -44,6 +46,7 @@ export const MIGRATIONS = {};
 export const BLANK = () => ({
   schemaVersion: SCHEMA_VERSION,
   cases: [], // investigations, newest first
+  caseDraft: {}, // what was typed into an unfinished case; not in backups
   seance: [], // phrases the Spirit Box says next
   profile: { name: '' },
   settings: {
@@ -51,10 +54,13 @@ export const BLANK = () => ({
     haptics: true,
     keepAwake: true,
     flashing: true, // Stage 3 strobe
+    cameraLight: false, // lets the strobe use the camera light
     installDismissed: 0, // when the Install button was last used or dismissed (ms)
     landingSeen: false,
     tourDone: false,
   },
+  hunt: null, // the hunt being played, see hunt/engine.js
+  endings: [], // endings found, such as 'hollis:freed'
   lastBackup: 0, // ms
   casesSinceBackup: 0,
   lastSeenVersion: '', // drives the "What's new" screen
@@ -81,7 +87,7 @@ export const safeReviver = (key, value) =>
 /** Returns a clean case file, or null when it has no usable date. */
 export function hydrateCase(raw) {
   if (!isObject(raw)) return null;
-  const ts = asTimestamp(raw.ts, null);
+  const ts = asNumber(raw.ts, -MAX_TIMESTAMP_MS, MAX_TIMESTAMP_MS, null); // negative: before 1970
   if (ts === null) return null;
   const peak = asNumber(raw.peak, 0, LIMITS.peakMilligauss, 0);
   return {
@@ -91,6 +97,7 @@ export function hydrateCase(raw) {
     spirit: asText(raw.spirit, LIMITS.spiritChars),
     notes: asText(raw.notes, LIMITS.notesChars),
     by: asText(raw.by, LIMITS.nameChars),
+    tapeId: asText(raw.tapeId, LIMITS.idChars), // evidence; '' when there is none
   };
 }
 
@@ -110,6 +117,21 @@ export function hydrateTape(raw) {
   };
 }
 
+const DRAFT_LIMITS = {
+  date: LIMITS.idChars,
+  peak: LIMITS.idChars,
+  spirit: LIMITS.spiritChars,
+  notes: LIMITS.notesChars,
+  tapeId: LIMITS.idChars,
+};
+/** Keeps only the fields that were typed: a missing one is filled in by the form. */
+export const hydrateDraft = (raw) =>
+  Object.fromEntries(
+    Object.entries(DRAFT_LIMITS)
+      .filter(([field]) => isObject(raw) && typeof raw[field] === 'string')
+      .map(([field, maxChars]) => [field, asText(raw[field], maxChars)]),
+  );
+
 function hydrateCases(rawCases) {
   if (!Array.isArray(rawCases)) return [];
   const byId = new Map();
@@ -128,6 +150,37 @@ export function hydrateSeance(rawLines) {
     .slice(0, LIMITS.seanceLines);
 }
 
+const asTextList = (value, maxItems) =>
+  Array.isArray(value) ? value.slice(0, maxItems).map((item) => asText(item, LIMITS.idChars)) : [];
+const asCount = (value) => Math.floor(asNumber(value, 0, LIMITS.huntSteps, 0));
+const asCounts = (value) => (Array.isArray(value) ? value.slice(0, LIMITS.huntSteps).map(asCount) : []);
+
+/** Checks the types in a saved hunt, or returns null. Whether it can be played on is up to resume() in hunt/engine.js. */
+export function hydrateHunt(raw) {
+  if (!isObject(raw)) return null;
+  return {
+    ghost: asText(raw.ghost, LIMITS.idChars),
+    order: asCounts(raw.order),
+    clue: asCount(raw.clue),
+    won: asCounts(raw.won),
+    trust: asNumber(raw.trust, -LIMITS.huntSteps, LIMITS.huntSteps, 0),
+    items: asTextList(raw.items, LIMITS.huntSteps),
+    visited: asTextList(raw.visited, LIMITS.huntSteps),
+    met: asTextList(raw.met, LIMITS.huntSteps),
+    metLastTime: asTextList(raw.metLastTime, LIMITS.huntSteps),
+    encounter: asText(raw.encounter, LIMITS.idChars),
+    passed: asFlag(raw.passed, null),
+    choice: asCount(raw.choice),
+    nameMisses: asCount(raw.nameMisses),
+    named: asFlag(raw.named, false),
+    ending: asText(raw.ending, LIMITS.idChars),
+    phase: asText(raw.phase, LIMITS.idChars),
+    trails: asTextList(raw.trails, LIMITS.huntSteps),
+    place: asText(raw.place, LIMITS.idChars),
+    misses: asCount(raw.misses),
+  };
+}
+
 function hydrateSettings(raw, defaults) {
   if (!isObject(raw)) return defaults;
   return {
@@ -135,6 +188,7 @@ function hydrateSettings(raw, defaults) {
     haptics: asFlag(raw.haptics, defaults.haptics),
     keepAwake: asFlag(raw.keepAwake, defaults.keepAwake),
     flashing: asFlag(raw.flashing, defaults.flashing),
+    cameraLight: asFlag(raw.cameraLight, defaults.cameraLight),
     installDismissed: asTimestamp(raw.installDismissed),
     landingSeen: asFlag(raw.landingSeen, defaults.landingSeen),
     tourDone: asFlag(raw.tourDone, defaults.tourDone),
@@ -148,9 +202,12 @@ export function hydrate(raw) {
   return {
     ...blank,
     cases: hydrateCases(raw.cases),
+    caseDraft: hydrateDraft(raw.caseDraft),
     seance: hydrateSeance(raw.seance),
     profile: { name: asText(raw.profile?.name, LIMITS.nameChars).trim() },
     settings: hydrateSettings(raw.settings, blank.settings),
+    hunt: hydrateHunt(raw.hunt),
+    endings: [...new Set(asTextList(raw.endings, LIMITS.endings))].filter(Boolean),
     lastBackup: asTimestamp(raw.lastBackup),
     casesSinceBackup: Math.floor(asNumber(raw.casesSinceBackup, 0, Number.MAX_SAFE_INTEGER, 0)),
     lastSeenVersion: asText(raw.lastSeenVersion, LIMITS.versionChars),

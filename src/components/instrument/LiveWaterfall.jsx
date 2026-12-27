@@ -34,7 +34,7 @@ export default function LiveWaterfall({ getNode, active }) {
   return (
     <div className="flex-1 min-w-0 flex flex-col gap-1" data-help="waterfall">
       <canvas ref={canvas} {...SIZE} className="waterfall" role="img" aria-label="Live sound waterfall" />
-      <span className="dymo self-start">WATERFALL</span>
+      <span className="dymo self-start">SOUND PICTURE</span>
     </div>
   );
 }

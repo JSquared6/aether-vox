@@ -64,11 +64,11 @@ export default defineConfig({
         name: 'Aether Vox: 1974 Field Unit',
         short_name: 'Aether Vox',
         description:
-          'A 1974 analog paranormal field unit: EMF meter, EVP tape recorder, spirit box and case files. Works fully offline.',
+          'A pretend 1970s ghost-hunting kit: EMF meter, tape recorder, Spirit Box, case files and The Hunt. Works offline.',
         start_url: './',
         scope: './',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'portrait', // the meter invites waving the phone about: the screen must not turn with it
         background_color: '#120c08',
         theme_color: '#120c08',
         icons: [

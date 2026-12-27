@@ -1,13 +1,14 @@
 /**
  * Shared by the browser tests: serves dist/ under /aether-vox/ with a 404.html, like GitHub Pages, and starts Chrome.
- * Set CHROME=/path/to/chrome when it is not in the usual Linux place.
+ * Set CHROME=/path/to/chrome when Chrome is not in its usual place.
  */
 import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const DIST = new URL('../../dist/', import.meta.url).pathname;
+const DIST = fileURLToPath(new URL('../../dist/', import.meta.url));
 const BASE = '/aether-vox/';
 const PORT = Number(process.env.PORT ?? 4174);
 const ORIGIN = `http://localhost:${PORT}`;
@@ -67,7 +68,7 @@ function print({ title, lines }) {
 export async function runTests(tests, last) {
   const server = createServer(answer).listen(PORT);
   const browser = await chromium.launch({
-    executablePath: process.env.CHROME ?? '/usr/bin/google-chrome',
+    ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }),
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
   });
   const queue = [...tests];
@@ -112,6 +113,17 @@ export async function newPhone(browser, { width = 390, height = 844 } = {}) {
 
 export const button = (page, name) => page.getByRole('button', { name });
 export const dialog = (page, name) => page.getByRole('dialog', { name });
+
+/** The Power switch, for getByRole('switch', POWER). */
+export const POWER = { name: 'POWER' };
+/** The phones every layout must fit. */
+export const SCREENS = [
+  { name: 'small iPhone', width: 320, height: 568 },
+  { name: 'small Android', width: 360, height: 640 },
+  { name: 'iPhone', width: 390, height: 844 },
+  { name: 'large Android', width: 412, height: 915 },
+  { name: 'sideways', width: 844, height: 390 },
+];
 
 /** Opens the app and gets past the first page and the walkthrough. */
 export async function openUnit(page) {

@@ -12,14 +12,33 @@
   border-top: 4px solid var(--brass-mid);
   border-radius: 16px 16px 0 0;
   outline: none;
-  animation: up 0.22s ease-out;
+  animation:
+    up 0.22s ease-out,
+    settle 0.45s;
   max-height: 88vh; /* phones from before 2022 do not know dvh */
   max-height: 88dvh;
+}
+.sheet.tall {
+  height: 88vh;
+  height: 88dvh;
+}
+/* A second tap on the button that opened the drawer must not hit something inside it. */
+@keyframes settle {
+  0%,
+  99% {
+    pointer-events: none;
+  }
 }
 @keyframes up {
   from {
     transform: translateY(100%);
   }
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 8px;
 }
 .sheet-scroll {
   overflow-y: auto;
@@ -65,7 +84,7 @@
   z-index: var(--layer-toast);
   left: 12px;
   right: 12px;
-  bottom: calc(var(--safe-b) + 12px);
+  top: calc(var(--safe-t) + 6px); /* above the drawer, so it covers none of it */
   max-width: 440px;
   margin: 0 auto;
   text-align: center;
@@ -79,9 +98,11 @@
   right: 50%;
   transform: translateX(50%);
   top: calc(var(--safe-t) + 60px);
-  min-height: 48px;
-  padding: 0 16px;
+  display: flex;
   border: 1px solid var(--brass-mid);
+}
+.install-chip button {
+  min-height: 48px;
 }
 .tour {
   position: fixed;
@@ -106,14 +127,26 @@
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.78);
 }
 .tour-card {
-  overflow-y: auto;
+  height: fit-content;
+  max-height: calc(100% - 24px);
   outline: none;
   position: absolute;
   left: 12px;
   right: 12px;
   max-width: 440px;
   margin: 0 auto;
-  padding: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tour-card > * {
+  flex-shrink: 0;
+}
+.tour-card > .tour-text {
+  flex: 0 1 auto; /* only the text scrolls: the buttons below it always show */
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -138,4 +171,43 @@
   gap: 14px;
   padding: calc(var(--safe-t) + 14px) calc(var(--safe-r) + 14px) calc(var(--safe-b) + 14px)
     calc(var(--safe-l) + 14px);
+}
+
+/* A phone held sideways: tighter first page, and the help card stays on the meter's half. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .landing main {
+    gap: 8px;
+    padding-top: calc(var(--safe-t) + 6px);
+  }
+  .sheet,
+  .sheet.tall {
+    max-height: 97vh;
+    max-height: 97dvh;
+  }
+  .sheet.tall {
+    height: 97vh;
+    height: 97dvh;
+  }
+  /* In the drawer's top strip, between its title and its close button. */
+  .toast {
+    left: calc(50% - 60px);
+    right: auto;
+    width: 270px;
+    margin: 0;
+  }
+  .sheet-head {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .landing header img {
+    width: 40px;
+    height: 40px;
+  }
+  .landing header .nameplate {
+    padding: 2px 14px;
+  }
+  .help-card {
+    margin: 0;
+    max-width: calc(50% - 16px);
+  }
 }

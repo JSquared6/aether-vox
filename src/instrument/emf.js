@@ -7,11 +7,12 @@
  */
 import { click, isMuted } from '../audio/sounds.js';
 import { readSensors, resetSensorBaseline } from './sensors.js';
+import { randomIn } from '../random.js';
+import { MS_PER_S } from '../time.js';
 
 export const GAUGE_MAX_MG = 20;
 export const RED_ZONE_MG = 15;
 
-const MS_PER_S = 1000;
 const MAX_FRAME_S = 0.05; // after a pause, do not simulate one giant step
 
 /** Idle drift: a base level, three slow waves that never line up, and a small random wander. */
@@ -30,13 +31,16 @@ const IDLE = {
   zeroedShare: 0.85, // how much of the drift Zero Calibrate removes
 };
 
+/** Now and then the field swells for no reason at all. Slow enough to notice, too weak for the red zone. */
+const SURGE = { gapS: [25, 60], strengthMg: [4, 9], lengthS: 2.4 };
+
 /** The needle is a mass on a spring; low damping makes it overshoot and quiver like a real one. */
 const NEEDLE = {
-  stiffness: 95,
-  damping: 11,
+  stiffness: 95, // higher: snaps to a reading faster
+  damping: 11, // higher: quivers less
   overshootMg: 1.5, // how far past full scale the needle can hit its stop
-  lowBounce: 0.3,
-  highBounce: 0.4,
+  lowBounce: 0.3, // share of speed kept when it hits the pin at zero
+  highBounce: 0.4, // and at full scale
   restMg: 0.02, // closer to zero than this counts as at rest
   restSpeed: 0.05,
 };
@@ -64,13 +68,28 @@ let peakMg = 0;
 let wander = 0;
 let zeroOffsetMg = 0;
 let temperatureF = COLD_SPOT.roomF;
+let surge = { startS: 0, strengthMg: 0 }; // the next one, or the one under way
 let haunt = HAUNT_CALM;
 let lastFrameMs = 0;
 let frameId = null; // null while the loop is stopped
 
 const listeners = new Set();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const randomAround = (spread) => (Math.random() - 1 / 2) * spread;
+const randomAround = (spread) => (Math.random() - 0.5) * spread;
+
+function planSurge(afterS) {
+  surge = { startS: afterS + randomIn(SURGE.gapS), strengthMg: randomIn(SURGE.strengthMg) };
+}
+
+function surgeField(seconds) {
+  const progress = (seconds - surge.startS) / SURGE.lengthS;
+  if (progress < 0) return 0;
+  if (progress > 1) {
+    planSurge(seconds);
+    return 0;
+  }
+  return surge.strengthMg * Math.sin(Math.PI * progress);
+}
 
 function idleDrift(seconds) {
   const waves = IDLE.waves.reduce((sum, w) => sum + w.mg * Math.sin(w.radPerS * seconds + w.phase), 0);
@@ -88,7 +107,11 @@ function targetField(seconds, dt) {
   const scale = sensors.source === 'SIM' ? 1 : IDLE.scaleWithSensors;
   const drift = Math.max(0, (idleDrift(seconds) - zeroOffsetMg) * scale);
   const jitter = randomAround(IDLE.jitterMg + haunt.jitterMg);
-  return clamp(drift + sensors.fieldMg + haunt.fieldMg + jitter, 0, GAUGE_MAX_MG + NEEDLE.overshootMg);
+  return clamp(
+    drift + surgeField(seconds) + sensors.fieldMg + haunt.fieldMg + jitter,
+    0,
+    GAUGE_MAX_MG + NEEDLE.overshootMg,
+  );
 }
 
 function stepNeedle(target, dt) {
@@ -152,6 +175,7 @@ document.addEventListener('visibilitychange', () => {
 
 /** Lights the meter up (or lets the needle fall back to zero). */
 export function setLive(on) {
+  if (on && !live) planSurge(performance.now() / MS_PER_S);
   live = on;
   if (on) startLoop();
 }

@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GUIDE } from '../../content/guide.js';
 import { useSaveTrouble } from '../../hooks/useData.js';
 import { useDialog } from '../../hooks/useDialog.js';
 import { exportBackup } from '../exportBackup.js';
+import { scrollUnitToTop } from '../scroll.js';
 import Button from '../ui/Button.jsx';
 
 /** Asks politely whether to update now. The new version is already downloaded. */
@@ -46,9 +47,11 @@ export function SaveWarning({ say }) {
         <Button className="text-sm" onClick={() => setDismissed(trouble)}>
           DISMISS
         </Button>
-        <Button look="primary" className="text-sm" onClick={async () => say(await exportBackup())}>
-          SAVE A BACKUP
-        </Button>
+        {kind !== 'unreadable' && (
+          <Button look="primary" className="text-sm" onClick={async () => say(await exportBackup())}>
+            SAVE A BACKUP
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -58,12 +61,15 @@ export function SaveWarning({ say }) {
 export function HelpCard({ topic, onDone }) {
   const card = useRef(null);
   useDialog(card, onDone);
+  useEffect(() => {
+    scrollUnitToTop(); // the card then covers only the meter
+  }, []);
   const { title, text } = GUIDE[topic] ?? {
     title: 'Help mode',
     text: 'Tap any control to learn what it does. Nothing will switch on.',
   };
   return (
-    <div ref={card} tabIndex={-1} role="status" className="notice-card panel">
+    <div ref={card} tabIndex={-1} role="status" className="notice-card help-card panel">
       <h2 className="paper-label title self-start">{title}</h2>
       <p className="text-sm">{text}</p>
       <Button look="primary" className="text-sm" onClick={onDone}>
@@ -75,28 +81,38 @@ export function HelpCard({ topic, onDone }) {
 
 /**
  * Offers shown over the unit when no screen is open: an update first, otherwise installing the app.
- * `updater` comes from useAppUpdate(); `onInstall` is null when there is nothing to offer.
+ * `updater` comes from useAppUpdate(); `onInstall` is null when there is nothing to offer. `onNotNow` puts it away.
  */
-export function UnitNotices({ updater, onInstall }) {
+export function UnitNotices({ updater, onInstall, onNotNow }) {
   if (updater.updateReady) return <UpdateNotice onUpdate={updater.update} onLater={updater.later} />;
   if (!onInstall) return null;
   return (
-    <button type="button" className="install-chip dymo" onClick={onInstall}>
-      INSTALL APP
-    </button>
+    <div className="install-chip">
+      <button type="button" className="dymo px-4" onClick={onInstall}>
+        INSTALL APP
+      </button>
+      <button type="button" className="dymo w-12" aria-label="Not now" onClick={onNotNow}>
+        ✕
+      </button>
+    </div>
   );
 }
 
 /** Why a recording failed and what to do about it. Stays until it is dismissed. */
 export function RecordingProblem({ text, onDone }) {
+  const card = useRef(null);
+  useDialog(card, onDone);
   return (
-    <div role="alert" className="notice-card panel">
-      <h2 className="paper-label title">Recorder</h2>
-      <p className="text-sm">{text}</p>
-      <Button look="primary" className="text-sm" onClick={onDone}>
-        OK
-      </Button>
-    </div>
+    <>
+      <div className="scrim" onClick={onDone} />
+      <div ref={card} tabIndex={-1} role="alert" className="notice-card panel">
+        <h2 className="paper-label title">Recorder</h2>
+        <p className="text-sm">{text}</p>
+        <Button look="primary" className="text-sm" onClick={onDone}>
+          OK
+        </Button>
+      </div>
+    </>
   );
 }
 

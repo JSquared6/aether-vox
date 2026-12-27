@@ -24,7 +24,7 @@
 .screw::after {
   content: '';
   position: absolute;
-  right: -8px;
+  right: 0; /* inwards: nothing may stick out of the unit's edge */
   top: -8px;
   width: 48px;
   height: 48px;

@@ -41,7 +41,7 @@ function QrCode({ text }) {
 export default function ShareTab() {
   const url = appUrl();
   const [copyLabel, setCopyLabel] = useState('COPY LINK');
-  const message = `Aether Vox, a 1970s ghost-hunting kit for your phone: ${url}`;
+  const message = `Aether Vox, a pretend 1970s ghost-hunting kit for your phone: ${url}`;
   const copy = () =>
     navigator.clipboard.writeText(url).then(
       () => setCopyLabel('COPIED ✓'),
@@ -59,13 +59,13 @@ export default function ShareTab() {
       >
         TEXT THE LINK
       </a>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex gap-2">
         {navigator.share && (
-          <Button className="text-xs" onClick={share}>
+          <Button className="text-xs flex-1" onClick={share}>
             MORE WAYS…
           </Button>
         )}
-        <Button className="text-xs" onClick={copy}>
+        <Button className="text-xs flex-1" onClick={copy}>
           {copyLabel}
         </Button>
       </div>

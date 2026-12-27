@@ -1,7 +1,7 @@
 /**
  * Raw access to the browser's two stores. No app rules live here.
  *  - IndexedDB: the main record and the tapes' audio.
- *  - localStorage: a small mirror of the main record, for browsers that block IndexedDB and for
+ *  - localStorage: a full copy of the main record (without the tapes), for browsers that block IndexedDB and for
  *    saves made while the page is closing.
  */
 import { safeReviver } from './schema.js';
@@ -71,12 +71,16 @@ export function closeDatabase() {
   closing?.then((db) => db.close()).catch(() => {});
 }
 
-/** False when the browser blocks IndexedDB, as some do in private browsing. */
-export const isAvailable = () =>
-  openDatabase().then(
-    () => true,
+const POLICY_ERRORS = ['InvalidStateError', 'SecurityError'];
+
+/** True when the browser offers no IndexedDB at all, as in some private windows. Other faults do not count. */
+export async function isBlocked() {
+  if (typeof indexedDB === 'undefined') return true;
+  return openDatabase().then(
     () => false,
+    (error) => POLICY_ERRORS.includes(error?.name),
   );
+}
 
 /** Runs `work(store)` in one transaction and resolves with its request's result once it is safely stored. */
 async function transact(storeName, mode, work) {

@@ -3,9 +3,10 @@
  * Run it with `npm run check`. It changes nothing and exits 1 when something is wrong.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { RELEASES } from '../src/content/changelog.js';
 
-const DIST = new URL('../dist/', import.meta.url).pathname;
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const PACKAGE = new URL('../package.json', import.meta.url);
 
 /** Built files that are not needed offline. */

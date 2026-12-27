@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { clunk, CLUNK } from '../../audio/sounds.js';
 import { getState, LIMITS, setName, setSetting } from '../../data/index.js';
-import { useSavedState } from '../../hooks/useData.js';
 import { useDialog } from '../../hooks/useDialog.js';
 import { useOnLeave } from '../../hooks/useOnLeave.js';
+import { scrollUnitToTop } from '../scroll.js';
 import Button from '../ui/Button.jsx';
 import Field from '../ui/Field.jsx';
-import SettingSwitch from '../ui/SettingSwitch.jsx';
+import FlashingSwitch from '../ui/FlashingSwitch.jsx';
 
 const HIGHLIGHT_MARGIN = 6;
 const CARD_GAP = 12;
@@ -37,7 +37,7 @@ function useTarget(selector) {
  * sideways) it goes beside the control. The card scrolls inside if it is still too tall.
  */
 function cardPosition(box) {
-  if (!box) return { top: '20%', maxHeight: '75%' };
+  if (!box) return { top: CARD_GAP, bottom: CARD_GAP, margin: 'auto' }; // centred, scrolling if it must
   const above = box.top - CARD_GAP;
   const below = window.innerHeight - box.bottom - CARD_GAP;
   if (Math.max(above, below) < CARD_MIN_HEIGHT) {
@@ -60,27 +60,36 @@ function Highlight({ box }) {
   );
 }
 
-/** Walks through the controls one at a time. `steps` is described in content/tour.js. */
-export default function Tour({ steps, onClose }) {
-  const [index, setIndex] = useState(0);
+/** Walks through the controls one at a time. `steps` is described in content/tour.js, `index` is the one to show. */
+export default function Tour({ steps, index, onNext, onBack, onSkip, onFinish, onHunt, powered, onPower }) {
   const [name, setNameText] = useState(getState().profile.name);
   const step = steps[index];
   const box = useTarget(step.sel);
-  const { settings } = useSavedState();
   const card = useRef(null);
-  useDialog(card, onClose);
-  useOnLeave(() => {
-    // However people leave, keep the name, do not start over next time, and show the unit from the top.
-    setName(name);
+  const skip = () => {
     setSetting('tourDone', true);
-    document.querySelector('.unit-scroll').scrollTo(0, 0);
+    onSkip();
+  };
+  useDialog(card, skip);
+  useOnLeave(() => {
+    // However people leave, keep the name and show the unit from the top.
+    setName(name);
+    scrollUnitToTop();
   });
   const isLast = index === steps.length - 1;
 
   const next = () => {
     clunk(CLUNK.light);
-    if (isLast) onClose();
-    else setIndex(index + 1);
+    if (!isLast) {
+      onNext();
+      return;
+    }
+    setSetting('tourDone', true);
+    onFinish();
+  };
+  const goHunting = () => {
+    setSetting('tourDone', true);
+    onHunt();
   };
   return (
     <div className="tour" role="dialog" aria-modal="true" aria-label="Walkthrough">
@@ -92,30 +101,36 @@ export default function Tour({ steps, onClose }) {
             {index + 1} of {steps.length}
           </span>
         </div>
-        <p className="text-sm">{step.text}</p>
-        {step.setup && (
-          <Field
-            label="Your name (optional)"
-            value={name}
-            maxLength={LIMITS.nameChars}
-            onChange={(event) => setNameText(event.target.value)}
-          />
-        )}
-        {step.setup && (
-          <SettingSwitch
-            label="Flashing lights"
-            on={settings.flashing}
-            onChange={(on) => setSetting('flashing', on)}
-          />
-        )}
+        <div className="tour-text">
+          <p className="text-sm">{step.text}</p>
+          {step.setup && (
+            <Field
+              label="Your name (optional)"
+              value={name}
+              maxLength={LIMITS.nameChars}
+              onChange={(event) => setNameText(event.target.value)}
+            />
+          )}
+          {step.setup && <FlashingSwitch />}
+          {step.tryPower && (
+            <Button look="brass" disabled={powered} onClick={onPower}>
+              {powered ? 'IT IS ON. MOVE YOUR PHONE.' : 'TRY IT: SWITCH IT ON'}
+            </Button>
+          )}
+          {step.offerHunt && (
+            <Button look="brass" onClick={goHunting}>
+              GO ON YOUR FIRST HUNT
+            </Button>
+          )}
+        </div>
         <div className="flex gap-2">
           {!isLast && (
-            <Button className="text-xs px-3" onClick={onClose}>
+            <Button className="text-xs px-3" onClick={skip}>
               SKIP
             </Button>
           )}
           {index > 0 && (
-            <Button className="text-xs px-3" onClick={() => setIndex(index - 1)}>
+            <Button className="text-xs px-3" onClick={onBack}>
               BACK
             </Button>
           )}

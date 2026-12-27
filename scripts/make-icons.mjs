@@ -1,5 +1,6 @@
 /** Draws the PNG icons that Android and iPhones need from public/icon.svg. Run `npm run icons` after changing it. */
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const BACKGROUND = '#0d0805';
@@ -22,6 +23,6 @@ for (const { file, size, margin } of ICONS) {
     .extend({ top: margin, bottom: margin, left: margin, right: margin, background: BACKGROUND })
     .flatten({ background: BACKGROUND }) // iPhones show transparent areas as black
     .png()
-    .toFile(new URL(file, PUBLIC).pathname);
+    .toFile(fileURLToPath(new URL(file, PUBLIC)));
   console.log(`wrote public/${file}`);
 }

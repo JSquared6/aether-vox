@@ -11,11 +11,11 @@ export const GUIDE = {
   },
   meter: {
     title: 'EMF meter',
-    text: 'Shows field strength in milligauss (mG). The needle jumps when you move the phone. PEAK is the highest reading so far. The small tag shows what drives it: SIM = simulated, MOTION = phone movement, MAG = real magnetic sensor.',
+    text: 'Shows field strength in milligauss (mG). The needle jumps when you move the phone. PEAK is the highest reading so far. The small tag shows what drives it: SIM = simulated, MOTION = phone movement, MAG = real magnetic sensor. The COLD SPOT temperature is always make-believe.',
   },
   zero: {
     title: 'Zero calibrate',
-    text: 'Tap the brass knob to tell the unit "this is normal". The needle settles near zero, so a spike stands out.',
+    text: 'Tap the brass knob to tell the unit "this is normal". The needle settles near zero, so a spike stands out. It also clears PEAK.',
   },
   spirit: {
     title: 'Spirit Box',
@@ -34,8 +34,12 @@ export const GUIDE = {
     text: 'Plays the chosen tape in the chosen way: 1× normal, 0.75× slow and deep, REV backwards, HALL with a big echo.',
   },
   waterfall: {
-    title: 'Waterfall',
+    title: 'Sound picture',
     text: 'Draws sound as it happens: time scrolls left, pitch goes up, brighter means louder. Faint voices show up as glowing bands.',
+  },
+  hunt: {
+    title: 'The Hunt',
+    text: 'A ghost hunt round your own home. Solve riddles, find the places, and choose what to do when something finds you. Every choice changes the story.',
   },
   tapes: {
     title: 'Tapes',

@@ -2,12 +2,15 @@
 export { APP_VERSION, LIMITS, newId, TAPE_CATEGORIES, TAPE_GRADES } from './schema.js';
 export {
   addCase,
+  addEnding,
   askPersistOnce,
   getState,
   getStatus,
   load,
   onStatus,
   removeCase,
+  setCaseDraft,
+  setHunt,
   setLastSeenVersion,
   setName,
   setSeance,
@@ -17,8 +20,17 @@ export {
   storageInfo,
   subscribe,
   takeSeanceLine,
+  updateCase,
 } from './store.js';
-export { addTape, listTapes, nextTapeTitle, removeTape, subscribeTapes, updateTape } from './tapes.js';
+export {
+  addTape,
+  canReadTapes,
+  listTapes,
+  nextTapeTitle,
+  removeTape,
+  subscribeTapes,
+  updateTape,
+} from './tapes.js';
 export {
   backupDue,
   buildBackup,

@@ -35,6 +35,14 @@
   );
 }
 
+/* A switch or knob together with its label: all of it can be tapped. */
+.control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 /* ---------- toggle switch ---------- */
 .sw {
   width: 56px;
@@ -79,10 +87,10 @@
   border-radius: 7px;
   background: radial-gradient(circle at 35% 30%, #fff, #999 60%, #555);
 }
-.sw[aria-checked='false'] .lever {
+[aria-checked='false'] .lever {
   transform: rotate(156deg);
 }
-.sw[aria-checked='true'] .lever {
+[aria-checked='true'] .lever {
   transform: rotate(22deg);
 }
 .lamp {
@@ -160,7 +168,7 @@
   animation-direction: reverse;
 }
 .reel.slow {
-  animation-duration: 1.5s;
+  animation-duration: 1.5s; /* 1.1 s at 0.75 speed */
 }
 
 /* ---------- buttons ---------- */
@@ -205,4 +213,38 @@
 .keycap.sel {
   background: linear-gradient(180deg, #dcae52, #b58a34);
   color: #1d1406;
+}
+/* Lighter than plain brass, so the label reads well. */
+.pbtn.brass {
+  background: linear-gradient(135deg, var(--brass-light), var(--brass) 40%, #c39a3f 70%, var(--brass));
+}
+
+/* ---------- the spoken word, across the bottom of the meter ---------- */
+.spirit-word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 10px;
+  background: rgba(10, 7, 5, 0.88);
+  color: var(--amber);
+  text-shadow: 0 0 10px var(--amber);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-align: center;
+  overflow-wrap: anywhere;
+  animation: materialise 0.6s ease-out;
+}
+@keyframes materialise {
+  from {
+    opacity: 0;
+    letter-spacing: 0.4em;
+  }
+}
+@media (max-width: 359px) {
+  .spirit-word {
+    font-size: 17px;
+  }
 }

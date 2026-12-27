@@ -12,6 +12,41 @@
 
 export const RELEASES = [
   {
+    version: '1.2.0',
+    date: '2026-12-27',
+    title: 'The Hunt',
+    items: [
+      'New: The Hunt. Solve riddles, find the places in your own home and win the name of a ghost.',
+      'You choose which sign to follow and what to do, and your choices change the story.',
+      '8 ghosts, 8 ways for it to end, and a count of the endings you have found.',
+      'The Spirit Box knows over 140 names and words, and says them all before it repeats one.',
+      'The needle now surges now and then, for no reason at all.',
+      'Back now returns from editing a case to the list, and unfinished cases are kept when the app closes.',
+      'Stop at any time. Your hunt is saved, and every finished one becomes a case file.',
+    ],
+    tour: [
+      {
+        sel: '[data-help="hunt"]',
+        title: 'The Hunt',
+        text: 'Start here. It takes about 15 minutes, and it is different every time.',
+      },
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-27',
+    title: 'Smoother investigating',
+    items: [
+      'The first walkthrough is shorter: 6 steps instead of 10.',
+      'Opening a screen now ends any strange goings-on, so nothing startles you while you type.',
+      'Spirit Box words now glow across the meter.',
+      'Unfinished case notes keep up with the latest peak reading.',
+      'You can edit filed cases and attach a tape as evidence.',
+      'The camera light is now used only if you switch it on in Settings.',
+      'Your saved cases and tapes are better protected.',
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-27',
     title: 'The first field unit',

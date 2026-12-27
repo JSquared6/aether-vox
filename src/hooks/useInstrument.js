@@ -10,6 +10,13 @@ import { startSensors, stopSensors } from '../instrument/sensors.js';
 const POWER_UP_SWEEP = { seconds: 0.9, volume: 0.25 };
 const NEEDS_POWER = 'SWITCH POWER ON FIRST';
 
+const startHaunting = () => {
+  if (!director.isActive()) director.arm();
+};
+const stopHaunting = () => {
+  if (director.isActive()) director.disarm();
+};
+
 /**
  * The unit's switches and the haunting. `say(text)` shows a message on the status line.
  * `live` means the meter runs; from haunting stage 2 on that is true even with the power off.
@@ -50,8 +57,12 @@ export function useInstrument(say) {
   };
 
   const calibrate = () => {
+    if (!powered) {
+      say(NEEDS_POWER);
+      return;
+    }
     zero();
-    say(powered ? 'ZERO SET' : NEEDS_POWER);
+    say('ZERO SET · PEAK CLEARED');
   };
 
   const toggleHaunting = () => {
@@ -60,5 +71,16 @@ export function useInstrument(say) {
     else director.arm();
   };
 
-  return { powered, spiritOn, live, haunt, togglePower, toggleSpirit, calibrate, toggleHaunting };
+  return {
+    powered,
+    spiritOn,
+    live,
+    haunt,
+    togglePower,
+    toggleSpirit,
+    calibrate,
+    toggleHaunting,
+    startHaunting,
+    stopHaunting,
+  };
 }

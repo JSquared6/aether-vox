@@ -46,19 +46,20 @@ function fromBase64(text) {
 }
 
 /**
- * The backup file's text. It works even when storage is full. Throws when the tapes cannot be read.
+ * The backup file's text. It works even when storage is full. Throws when any saved data cannot be read.
  * A new saved field must be added here and in importBackup() to be part of backups. Settings are left out on
  * purpose: they belong to the phone.
  */
 export async function buildBackup() {
-  const { cases, seance, profile } = store.getState();
+  if (store.getStatus().level === 'unreadable') throw new Error('SAVED DATA COULD NOT BE READ');
+  const { cases, seance, profile, hunt, endings } = store.getState();
   const tapes = (await readAllTapes()).map(({ data, ...details }) => ({ ...details, audio: toBase64(data) }));
   return JSON.stringify({
     app: schema.APP_ID,
     appVersion: schema.APP_VERSION,
     schemaVersion: schema.SCHEMA_VERSION,
     exported: new Date().toISOString(),
-    data: { cases, seance, profile, tapes },
+    data: { cases, seance, profile, hunt, endings, tapes },
   });
 }
 
@@ -102,38 +103,41 @@ async function apply(record, tapes) {
 export async function importBackup(text) {
   const { record, tapes } = readBackup(text);
   const current = store.getState();
-  beforeImport = { state: current, tapes: await readAllTapes() };
+  const before = { state: current, tapes: await readAllTapes() };
   const next = {
     ...current,
     cases: record.cases,
     seance: record.seance,
     profile: record.profile.name ? record.profile : current.profile,
+    hunt: record.hunt ?? current.hunt, // backups from before 1.2.0 have none
+    endings: [...new Set([...current.endings, ...record.endings])], // a collection only grows
     casesSinceBackup: 0,
   };
   if (!(await apply(next, tapes))) {
-    await undoImport();
+    await apply(before.state, before.tapes);
     throw new Error('COULD NOT SAVE: BACKUP NOT APPLIED');
   }
+  beforeImport = before;
   return record.cases.length;
 }
 
 export const canUndoImport = () => beforeImport !== null;
 
-/** Brings back what was there before the last import. */
+/** Brings back what was there before the last import. Throws, and can be tried again, when it cannot be saved. */
 export async function undoImport() {
   if (!beforeImport) return;
   const { state, tapes } = beforeImport;
+  if (!(await apply(state, tapes))) throw new Error('COULD NOT UNDO · FREE SOME SPACE, THEN TRY AGAIN');
   beforeImport = null;
-  await apply(state, tapes);
 }
 
-/** Permanently deletes everything this app saved on the device. The app itself stays installed. */
+/** Permanently deletes everything this app saved on the device. The app itself stays installed. Throws when it fails. */
 export async function eraseAll() {
   store.cancelPendingSave();
   await store.settled();
   beforeImport = null;
   db.clearMirror();
-  await db.clearRecord().catch(() => {}); // blocked IndexedDB holds nothing to erase
+  if (!(await db.isBlocked())) await db.clearRecord();
   await replaceTapes([]);
   store.replaceState(schema.BLANK());
   tellOtherTabs({ erased: true });

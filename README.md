@@ -1,6 +1,7 @@
 # Aether Vox: 1974 Field Unit
 
-A pretend 1970s ghost-hunting kit for phones: EMF meter, tape recorder, Spirit Box and case files.
+A pretend 1970s ghost-hunting kit for phones: EMF meter, tape recorder, Spirit Box, case files and
+The Hunt, a choose-your-own-adventure scavenger hunt round the player's home.
 It is a game, made for young teens. It installs from the browser and works with no internet at all.
 
 ## Start here
@@ -13,20 +14,21 @@ npm run dev        # work on the app; the page refreshes as you save
 npm run verify     # run every check before you publish
 ```
 
-| Command            | What it does                                                                  |
-| ------------------ | ----------------------------------------------------------------------------- |
-| `npm run dev`      | Development server. No offline support here.                                  |
-| `npm run build`    | Builds the real app into `dist/`.                                             |
-| `npm run preview`  | Serves `dist/`, with offline support.                                         |
-| `npm test`         | Unit tests: saved data, backups, haunting timeline, spectrogram.              |
-| `npm run check`    | Builds, then checks the offline file list, security policy and release notes. |
-| `npm run test:e2e` | Builds, then uses the app in Chrome like a person would.                      |
-| `npm run lint`     | Finds likely mistakes, unnamed numbers and untidy formatting.                 |
-| `npm run format`   | Fixes the formatting.                                                         |
-| `npm run icons`    | Redraws the PNG icons from `public/icon.svg`.                                 |
+| Command            | What it does                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`      | Development server. No offline support here.                                                                                 |
+| `npm run build`    | Builds the real app into `dist/`.                                                                                            |
+| `npm run preview`  | Serves `dist/`, with offline support.                                                                                        |
+| `npm test`         | Unit tests: saved data, backups, needle, sensors, tape playback, haunting, The Hunt, Spirit Box, spectrogram, release notes. |
+| `npm run check`    | Builds, then checks the offline file list, security policy and release notes.                                                |
+| `npm run test:e2e` | Builds, then uses the app in Chrome like a person would.                                                                     |
+| `npm run lint`     | Finds likely mistakes, unnamed numbers and untidy formatting.                                                                |
+| `npm run format`   | Fixes the formatting.                                                                                                        |
+| `npm run icons`    | Redraws the PNG icons from `public/icon.svg`.                                                                                |
 
 ## Where to read next
 
+- [ABOUT_THIS_PROGRAM.md](ABOUT_THIS_PROGRAM.md): what this is, how it was built, how to build your own, interview notes
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): folder map and how the parts work together
 - [docs/HOW-TO.md](docs/HOW-TO.md): recipes for common changes, releasing, undoing a release, and fixing problems
 

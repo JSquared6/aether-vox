@@ -1,19 +1,28 @@
 /** Records and plays EVP tapes. */
 import { createAnalyser, ensureAudio, liveAudio, setAudioSession } from './context.js';
+import { MS_PER_S } from '../time.js';
 
+/** If you change this, also change the words "5 seconds" in content/guide.js, content/tour.js and ABOUT_THIS_PROGRAM.md. */
 export const CLIP_SECONDS = 5;
-const MS_PER_S = 1000;
 
 /** Chrome and Firefox record WebM, iPhones record MP4. */
 const RECORDING_FORMATS = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
 
-const SLOW_RATE = 0.75; // also written on its button: content/playback.js
+const SLOW_RATE = 0.75; // also in content/playback.js (label) and styles/controls.css (reel speed)
 const PLAYBACK_BOOST = 2.2; // recordings of a quiet room are quiet
+/** Echo length and tail in seconds; decay: higher fades sooner; wet and dry: loudness of echo and original. */
 const HALL = { seconds: 3, decay: 2.6, wet: 1.4, dry: 0.5, tailSeconds: 2.5 };
 const DECODED_TAPES_KEPT = 8;
 
 /** Raw microphone sound: the phone's clean-up would remove exactly the faint noises we want. */
 const MICROPHONE = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+
+const stopTracks = (stream) => stream.getTracks().forEach((track) => track.stop());
+
+const whenAborted = (signal) =>
+  new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(new DOMException('Cancelled', 'AbortError')));
+  });
 
 /** What to tell people, by the browser's error name. */
 const MICROPHONE_PROBLEMS = {
@@ -24,14 +33,20 @@ const MICROPHONE_PROBLEMS = {
   other: 'The microphone did not start. Press REC to try again.',
 };
 
-async function openMicrophone() {
+/** Asks for the microphone. Aborting `signal` stops the wait; a late yes then switches the microphone off again. */
+async function openMicrophone(signal) {
   if (!navigator.mediaDevices || !window.MediaRecorder)
     throw new Error('This browser cannot record sound. Try Chrome or Safari.');
   setAudioSession('play-and-record');
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: MICROPHONE });
+    const asking = navigator.mediaDevices.getUserMedia({ audio: MICROPHONE }).then((stream) => {
+      if (signal.aborted) stopTracks(stream);
+      return stream;
+    });
+    return await Promise.race([asking, whenAborted(signal)]);
   } catch (error) {
     setAudioSession('ambient');
+    if (signal.aborted) throw error;
     throw new Error(MICROPHONE_PROBLEMS[error.name] ?? MICROPHONE_PROBLEMS.other);
   }
 }
@@ -58,13 +73,14 @@ function capture(stream, signal) {
 }
 
 /**
- * Records one clip. Resolves { data, mime, dur }. Throws an Error whose message can be shown to the user.
+ * Records one clip. Resolves { data, mime, dur }. Throws an Error whose message can be shown to the user, or an
+ * AbortError when it is cancelled before the microphone opens.
  * `onAnalyser(node)` gives the waterfall the live microphone, then null when recording ends.
  */
 export async function recordClip({ signal, onAnalyser }) {
   const ctx = ensureAudio();
   if (!ctx) throw new Error('Sound is not available in this browser.');
-  const stream = await openMicrophone();
+  const stream = await openMicrophone(signal);
   let blob;
   try {
     const analyser = createAnalyser(ctx);
@@ -73,7 +89,7 @@ export async function recordClip({ signal, onAnalyser }) {
     blob = await capture(stream, signal);
   } finally {
     onAnalyser(null);
-    stream.getTracks().forEach((track) => track.stop());
+    stopTracks(stream);
     setAudioSession('ambient');
   }
   const data = await blob.arrayBuffer();

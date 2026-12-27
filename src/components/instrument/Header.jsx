@@ -11,9 +11,16 @@ export default function Header({ onPlateHeld, onScrewTapped }) {
   return (
     <header className="flex items-start justify-between shrink-0">
       <span className="screw" />
-      <div className="nameplate brushed stamped" {...plateGestures}>
-        <h1 className="text-[15px] tracking-[.22em]">AETHER VOX</h1>
-        <p className="text-[9px] tracking-[.3em]">— MODEL 1974 —</p>
+      <h1 className="sr-only">Aether Vox</h1>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label="Brass nameplate"
+        className="nameplate brushed stamped"
+        {...plateGestures}
+      >
+        <p className="text-[15px] font-bold tracking-[.22em]">AETHER VOX</p>
+        <p className="text-xs tracking-[.15em]">— MODEL 1974 —</p>
       </div>
       <button type="button" aria-label="Brass corner screw" className="screw turned" onClick={tapScrew} />
     </header>

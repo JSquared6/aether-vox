@@ -15,6 +15,7 @@ import { BUZZ, haptic } from '../device/haptic.js';
 import { torchInit, torchRelease, torchSet } from '../device/torch.js';
 import { setHaunt } from './emf.js';
 import { twitch } from './sensors.js';
+import { randomIn } from '../random.js';
 
 export const STAGE = { none: 0, infestation: 1, oppression: 2, manifestation: 3 };
 
@@ -51,6 +52,7 @@ let strobe = null;
 let nextTwitchMs = 0;
 let whispered = false;
 let flashingAllowed = true;
+let cameraLightAllowed = false;
 
 const listeners = new Set();
 /** `listener` receives { stage, flash } whenever either changes. */
@@ -63,7 +65,6 @@ function setState(change) {
   listeners.forEach((listener) => listener(state));
 }
 
-const randomIn = ([min, max]) => min + Math.random() * (max - min);
 /** The value `progress` (0 to 1) of the way through a range. */
 const along = ([from, to], progress) => from + (to - from) * Math.min(1, progress);
 
@@ -73,6 +74,11 @@ export function setFlashingAllowed(allowed) {
   flashingAllowed = allowed;
   if (!allowed) stopStrobe();
 }
+
+/** Adds the camera light to the strobe. The user switches this on, because it makes the browser ask for the camera. */
+export const setCameraLightAllowed = (allowed) => {
+  cameraLightAllowed = allowed;
+};
 
 function stopStrobe() {
   clearInterval(strobe);
@@ -171,7 +177,7 @@ async function beginManifestation() {
   if (!flashingAllowed) return;
 
   const gaveUp = new Promise((resolve) => setTimeout(resolve, TORCH_WAIT_MS, false));
-  const torchReady = torchInit().then((ready) => {
+  const torchReady = (cameraLightAllowed ? torchInit() : Promise.resolve(false)).then((ready) => {
     if (!isActive() || !flashingAllowed) torchRelease(); // granted too late: do not leave the camera on
     return ready;
   });

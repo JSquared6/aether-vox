@@ -3,6 +3,43 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
+/**
+ * Which folders in src/ each folder must not import from. This is the table in docs/ARCHITECTURE.md.
+ * "react" is listed too: these parts must work without a screen.
+ */
+const FORBIDDEN = {
+  components: [],
+  hooks: ['components'],
+  instrument: ['components', 'hooks', 'hunt', 'data', 'content', 'react'],
+  hunt: ['components', 'hooks', 'instrument', 'audio', 'data', 'device', 'react'],
+  audio: ['components', 'hooks', 'hunt', 'instrument', 'data', 'device', 'react'],
+  data: ['components', 'hooks', 'hunt', 'instrument', 'audio', 'device', 'content', 'react'],
+  device: ['components', 'hooks', 'hunt', 'instrument', 'audio', 'data', 'content', 'react'],
+  content: ['components', 'hooks', 'hunt', 'instrument', 'audio', 'data', 'device', 'react'],
+};
+/** Shared by all folders: App.jsx uses the parts, never the other way round, and data/ is entered through its index. */
+const NOT_FROM_OUTSIDE = {
+  regex: 'App\\.jsx$|\\./data/(?!index\\.js$)',
+  message: 'Import saved data through data/index.js, and nothing from App.jsx.',
+};
+const folderRules = Object.entries(FORBIDDEN).map(([folder, forbidden]) => ({
+  files: [`src/${folder}/**`],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          ...forbidden.map((name) => ({
+            regex: name === 'react' ? '^react' : `^(\\.\\./)+${name}/`,
+            message: 'See "Which part may use which" in docs/ARCHITECTURE.md.',
+          })),
+          NOT_FROM_OUTSIDE,
+        ],
+      },
+    ],
+  },
+}));
+
 export default [
   { ignores: ['dist', 'node_modules'] },
   js.configs.recommended,
@@ -30,11 +67,12 @@ export default [
         'error',
         {
           selector:
-            ':function :not(JSXExpressionContainer) > Literal[raw=/^(?!(0|1|2|10|60|180|1000|1024)$)[0-9.]+$/]',
+            ':function :not(JSXExpressionContainer) > Literal[raw=/^(?!(0|0\\.5|1|2|10|60|180|1000|1024)$)[0-9.]+$/]',
           message: 'Give this number a name: move it to a constant at the top of the file.',
         },
       ],
       complexity: ['error', 12],
     },
   },
+  ...folderRules,
 ];

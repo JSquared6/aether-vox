@@ -1,5 +1,6 @@
 /** Sounds that keep going until stopped. Frequencies in Hz, times in seconds, volumes 0 to 1. */
 import { liveAudio } from './context.js';
+import { randomIn } from '../random.js';
 
 const STOP_FADE_S = 0.08;
 const STOP_AFTER_S = 1; // by then the fade is inaudible
@@ -89,8 +90,7 @@ export function startRadio() {
   crackler.connect(gainOf(ctx, RADIO.crackle.depth)).connect(crackle.gain);
 
   const hopper = setInterval(() => {
-    const [low, high] = RADIO.stationHz;
-    tuner.frequency.setTargetAtTime(low + Math.random() * (high - low), ctx.currentTime, RADIO.hopGlide);
+    tuner.frequency.setTargetAtTime(randomIn(RADIO.stationHz), ctx.currentTime, RADIO.hopGlide);
   }, RADIO.hopEveryMs);
   radio = { ctx, output, sources: [source, wobble, crackler], hopper };
 }
@@ -140,7 +140,7 @@ export function startBuzzer() {
   if (!audio || buzzer) return;
   const { ctx, master } = audio;
   const band = filterOf(ctx, 'bandpass', BUZZER.bandHz, BUZZER.q);
-  const pulse = gainOf(ctx, 1 / 2); // the square wave below swings this between 0 and 1
+  const pulse = gainOf(ctx, 0.5); // the square wave below swings this between 0 and 1
   const output = gainOf(ctx, BUZZER.volume);
   band.connect(pulse).connect(output).connect(master);
   const tones = BUZZER.tonesHz.map((hz) => {
@@ -149,7 +149,7 @@ export function startBuzzer() {
     return oscillator;
   });
   const pulser = tone(ctx, BUZZER.pulseHz, 'square');
-  pulser.connect(gainOf(ctx, 1 / 2)).connect(pulse.gain);
+  pulser.connect(gainOf(ctx, 0.5)).connect(pulse.gain);
   buzzer = { ctx, output, sources: [...tones, pulser] };
 }
 

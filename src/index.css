@@ -7,4 +7,5 @@
 @import './styles/controls.css'; /* meter, switches, knob, reels, buttons */
 @import './styles/layout.css'; /* where things sit on the unit, per screen size */
 @import './styles/screens.css'; /* drawers, notices, walkthrough, first page */
+@import './styles/hunt.css'; /* The Hunt */
 @import './styles/effects.css'; /* screws, haunting, reduced motion */

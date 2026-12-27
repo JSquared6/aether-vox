@@ -5,6 +5,13 @@ vi.mock('../../src/device/torch.js', () => ({
   torchSet: vi.fn(),
   torchRelease: vi.fn(),
 }));
+vi.mock('../../src/audio/drones.js', async (original) => ({
+  ...(await original()),
+  setRumble: vi.fn(),
+  stopBuzzer: vi.fn(),
+}));
+const { setRumble, stopBuzzer } = await import('../../src/audio/drones.js');
+const { isBusy } = await import('../../src/device/busy.js');
 const director = await import('../../src/instrument/director.js');
 const { arm, disarm, isActive, setFlashingAllowed, STAGE, subscribe, TIMELINE } = director;
 
@@ -34,6 +41,9 @@ describe('the 3-stage haunting', () => {
     const stages = seen.map((s) => s.stage).filter((stage, i, all) => stage !== all[i - 1]);
     expect(stages).toEqual([STAGE.infestation, STAGE.oppression, STAGE.manifestation, STAGE.none]);
     expect(isActive()).toBe(false);
+    expect(isBusy()).toBe(false); // otherwise updates would never be offered again
+    expect(setRumble).toHaveBeenLastCalledWith(0);
+    expect(stopBuzzer).toHaveBeenCalled();
   });
 
   it('never flashes more than 3 times in any second (photosensitive epilepsy)', async () => {
@@ -63,6 +73,33 @@ describe('the 3-stage haunting', () => {
     await run(1500);
     expect(flashStarts().length).toBe(before);
     expect(seen.at(-1).flash).toBe(false);
+  });
+
+  it('asks for the camera only when the user has switched its light on', async () => {
+    const { torchInit } = await import('../../src/device/torch.js');
+    torchInit.mockClear();
+    arm();
+    await run(TIMELINE.endMs + 100);
+    expect(torchInit).not.toHaveBeenCalled();
+    director.setCameraLightAllowed(true);
+    arm();
+    await run(TIMELINE.endMs + 100);
+    expect(torchInit).toHaveBeenCalledOnce();
+    director.setCameraLightAllowed(false);
+  });
+
+  it('switches the camera off again when permission comes after the haunting', async () => {
+    const { torchInit, torchRelease } = await import('../../src/device/torch.js');
+    let allow;
+    torchInit.mockImplementationOnce(() => new Promise((resolve) => (allow = resolve)));
+    director.setCameraLightAllowed(true);
+    arm();
+    await run(TIMELINE.endMs + 100);
+    director.setCameraLightAllowed(false);
+    torchRelease.mockClear();
+    allow(true);
+    await run(1);
+    expect(torchRelease).toHaveBeenCalledOnce();
   });
 
   it('can be cancelled part-way', async () => {

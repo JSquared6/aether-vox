@@ -1,6 +1,6 @@
-import { clunk } from '../../audio/sounds.js';
+import { useState } from 'react';
 import { getState, LIMITS, setSeance } from '../../data/index.js';
-import { useDraft } from '../../hooks/useDraft.js';
+import { useOnLeave } from '../../hooks/useOnLeave.js';
 import { count } from '../format.js';
 import Button from '../ui/Button.jsx';
 import Field from '../ui/Field.jsx';
@@ -8,15 +8,13 @@ import Sheet from '../ui/Sheet.jsx';
 
 /** The hidden drawer: phrases the Spirit Box will say next. */
 export default function SeanceScript({ onClose, say }) {
-  const [text, setText, forget] = useDraft('seance', getState().seance.join('\n'));
-  const save = () => {
+  const [text, setText] = useState(() => getState().seance.join('\n'));
+  useOnLeave(() => {
+    if (text === getState().seance.join('\n')) return;
     setSeance(text.split('\n'));
-    const { seance } = getState(); // cleaned up and capped
-    forget(seance.join('\n'));
-    clunk();
-    say(`SCRIPT READY · ${count(seance.length, 'line')}`);
-    onClose();
-  };
+    const { length } = getState().seance; // cleaned up and capped
+    say(length > 0 ? `SCRIPT READY · ${count(length, 'line').toUpperCase()}` : 'SCRIPT EMPTY');
+  });
   return (
     <Sheet title="Séance Script" onClose={onClose}>
       <p className="text-sm">
@@ -33,8 +31,8 @@ export default function SeanceScript({ onClose, say }) {
       />
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={() => setText('')}>CLEAR</Button>
-        <Button look="primary" onClick={save}>
-          SAVE
+        <Button look="primary" onClick={onClose}>
+          DONE
         </Button>
       </div>
     </Sheet>

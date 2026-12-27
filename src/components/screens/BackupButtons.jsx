@@ -1,5 +1,7 @@
 import { useRef } from 'react';
-import { canUndoImport, importBackup, undoImport } from '../../data/index.js';
+import { canUndoImport, getState, importBackup, undoImport } from '../../data/index.js';
+import { useArmed } from '../../hooks/useArmed.js';
+import { useTapes } from '../../hooks/useData.js';
 import { exportBackup } from '../exportBackup.js';
 import { count } from '../format.js';
 import Button from '../ui/Button.jsx';
@@ -7,20 +9,27 @@ import Button from '../ui/Button.jsx';
 /** Save, restore and undo for the backup file. */
 export default function BackupButtons({ say }) {
   const picker = useRef(null);
+  const hasSomethingToLose = useTapes().length > 0 || getState().cases.length > 0;
+  const pickFile = () => picker.current.click();
+  const [armed, askThenPick] = useArmed(pickFile);
   const onFile = async (event) => {
     const [file] = event.target.files;
     event.target.value = ''; // lets the same file be picked again
     if (!file) return;
     try {
       const cases = await importBackup(await file.text());
-      say(`BACKUP RESTORED · ${count(cases, 'case')}`);
+      say(`BACKUP RESTORED · ${count(cases, 'case').toUpperCase()}`);
     } catch (error) {
       say(error.message);
     }
   };
   const undo = async () => {
-    await undoImport();
-    say('RESTORE UNDONE');
+    try {
+      await undoImport();
+      say('RESTORE UNDONE');
+    } catch (error) {
+      say(error.message);
+    }
   };
 
   return (
@@ -29,8 +38,12 @@ export default function BackupButtons({ say }) {
         <Button className="text-xs" onClick={async () => say(await exportBackup())}>
           SAVE A BACKUP
         </Button>
-        <Button className="text-xs" onClick={() => picker.current.click()}>
-          RESTORE A BACKUP
+        <Button
+          look={armed ? 'danger' : 'plain'}
+          className="text-xs"
+          onClick={hasSomethingToLose ? askThenPick : pickFile}
+        >
+          {armed ? 'REPLACE ALL? TAP AGAIN' : 'RESTORE A BACKUP'}
         </Button>
       </div>
       <input
@@ -47,9 +60,9 @@ export default function BackupButtons({ say }) {
           UNDO RESTORE
         </Button>
       )}
-      <p className="text-xs text-paper/70">
-        A backup holds your cases and tapes. Restoring one replaces the cases and tapes on this phone. You can
-        undo it.
+      <p className="text-sm text-paper/70">
+        A backup holds your cases, tapes, name, Spirit Box lines, hunt and the endings you found. Restoring
+        one replaces those on this phone. You can undo that until you close the app.
       </p>
     </section>
   );

@@ -6,8 +6,10 @@
   --brass-mid: #b08a32;
   --brass-dark: #8a6a22;
   --brass-shadow: #7a5c1c;
-  --amber: #ffb347;
-  --paper: #e8dcc0;
+  --amber-rgb: 255 179 71; /* as numbers, so that Tailwind can make it see-through: text-amber-glow/70 */
+  --amber: rgb(var(--amber-rgb));
+  --paper-rgb: 232 220 192;
+  --paper: rgb(var(--paper-rgb));
   --ink: #2a1d10;
   --night: #120c08;
   --edge: #4a3a28;

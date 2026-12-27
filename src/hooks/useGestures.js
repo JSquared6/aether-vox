@@ -2,16 +2,25 @@ import { useRef } from 'react';
 
 const LONG_PRESS_MS = 700;
 const DOUBLE_TAP_MS = 380;
+const PRESS_KEYS = [' ', 'Enter'];
 
-/** Props that call `onLongPress` when an element is pressed and held. */
+/** Props that call `onLongPress` when an element is pressed and held, by finger or with Space or Enter. */
 export function useLongPress(onLongPress) {
   const timer = useRef(null);
   const cancel = () => clearTimeout(timer.current);
+  const press = () => {
+    cancel();
+    timer.current = setTimeout(onLongPress, LONG_PRESS_MS);
+  };
   return {
-    onPointerDown: () => {
-      cancel();
-      timer.current = setTimeout(onLongPress, LONG_PRESS_MS);
+    onPointerDown: press,
+    onKeyDown: (event) => {
+      if (!PRESS_KEYS.includes(event.key)) return;
+      event.preventDefault();
+      if (!event.repeat) press();
     },
+    onKeyUp: cancel,
+    onBlur: cancel,
     onPointerUp: cancel,
     onPointerLeave: cancel,
     onPointerCancel: cancel,

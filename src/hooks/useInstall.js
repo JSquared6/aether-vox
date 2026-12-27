@@ -5,8 +5,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const ASK_AGAIN_AFTER_MS = 14 * DAY_MS;
 
 /**
- * The browser's own install dialog (Android and desktop Chrome). Returns { install, snoozed }.
- * `install` is null where the browser offers none (iPhone); `snoozed` is true for two weeks after it was used.
+ * The browser's own install dialog (Android and desktop Chrome). Returns { install, snooze, snoozed }.
+ * `install` is null where the browser offers none (iPhone); `snoozed` is true for two weeks after it was used or after snooze().
  */
 export function useInstall() {
   const [offer, setOffer] = useState(null);
@@ -18,11 +18,12 @@ export function useInstall() {
     window.addEventListener('beforeinstallprompt', onOffer);
     return () => window.removeEventListener('beforeinstallprompt', onOffer);
   }, []);
+  const snooze = () => setSetting('installDismissed', Date.now());
   const install = () => {
     offer.prompt();
     setOffer(null);
-    setSetting('installDismissed', Date.now());
+    snooze();
   };
   const snoozed = Date.now() - getState().settings.installDismissed < ASK_AGAIN_AFTER_MS;
-  return { install: offer ? install : null, snoozed };
+  return { install: offer ? install : null, snooze, snoozed };
 }

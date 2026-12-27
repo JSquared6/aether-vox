@@ -3,13 +3,13 @@
   background-color: #3a2312;
   background-image:
     linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0.5)),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.22' numOctaves='4' seed='7'/><feColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.2  0 0 0 0 0.08  0 0 0 1.5 -0.35'/></filter><rect width='400' height='400' filter='url(%23w)'/></svg>");
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='w' x='0' y='0' width='100%' height='100%'><feTurbulence stitchTiles='stitch' type='fractalNoise' baseFrequency='0.006 0.22' numOctaves='4' seed='7'/><feColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.2  0 0 0 0 0.08  0 0 0 1.5 -0.35'/></filter><rect width='400' height='400' filter='url(%23w)'/></svg>");
 }
 .leather {
   background-color: #1b130f;
   background-image:
     radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.06), transparent 60%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='l'><feTurbulence type='turbulence' baseFrequency='0.55' numOctaves='3' seed='3'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 -0.25'/></filter><rect width='160' height='160' filter='url(%23l)' opacity='.55'/></svg>");
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='l' x='0' y='0' width='100%' height='100%'><feTurbulence stitchTiles='stitch' type='turbulence' baseFrequency='0.55' numOctaves='3' seed='3'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 -0.25'/></filter><rect width='160' height='160' filter='url(%23l)' opacity='.55'/></svg>");
   box-shadow:
     inset 0 2px 10px rgba(0, 0, 0, 0.8),
     inset 0 -2px 6px rgba(255, 255, 255, 0.04);
@@ -31,7 +31,7 @@
 .brushed {
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, rgba(0, 0, 0, 0.07) 1px 2px),
-    linear-gradient(135deg, #e9cf86, var(--brass-mid) 40%, var(--brass-shadow) 70%, #c9a24a);
+    linear-gradient(135deg, #e9cf86, #c8a446 40%, #b8963f 70%, #c9a24a);
 }
 .stamped {
   color: #3b2a08;

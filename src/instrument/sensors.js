@@ -4,6 +4,7 @@
  *  - Motion and orientation: moving the phone kicks the needle.
  * With no sensors at all, the meter runs on its simulated drift alone.
  */
+import { MS_PER_S } from '../time.js';
 const MG_PER_MICROTESLA = 10;
 const MAGNETOMETER_HZ = 30;
 const MAGNETIC_SMOOTHING = 0.35; // share of each new reading that is let through
@@ -19,7 +20,6 @@ const KICK = {
 };
 const MIN_ORIENTATION_GAP_S = 0.016;
 const FULL_TURN_DEG = 360;
-const MS_PER_S = 1000;
 
 let source = 'SIM'; // SIM | MOTION | MAG, shown on the meter
 let kickMg = 0;

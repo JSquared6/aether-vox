@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GAUGE_MAX_MG, getPeak, setHaunt, setLive, subscribe, zero } from '../../src/instrument/emf.js';
+import {
+  GAUGE_MAX_MG,
+  getPeak,
+  RED_ZONE_MG,
+  setHaunt,
+  setLive,
+  subscribe,
+  zero,
+} from '../../src/instrument/emf.js';
 
 let readings;
 let unsubscribe;
@@ -54,6 +62,38 @@ describe('EMF meter', () => {
     const count = readings.length;
     run(2000);
     expect(readings.length).toBe(count);
+  });
+
+  it.each([
+    ['weakest', 0],
+    ['strongest', 1],
+  ])('the %s surge shows, but never reaches the red zone', (_, strength) => {
+    const highest = () => Math.max(...readings.map((r) => r.fieldMg));
+    // The first two draws are the wait and the strength; 0.5 after that means no jitter or wander.
+    vi.spyOn(Math, 'random').mockReturnValue(0.5).mockReturnValueOnce(0).mockReturnValueOnce(strength);
+    setLive(true);
+    run(24000);
+    const idle = highest();
+    run(6000);
+    vi.restoreAllMocks();
+    expect(highest()).toBeGreaterThan(idle + 1);
+    expect(highest()).toBeLessThan(RED_ZONE_MG);
+  });
+
+  it('Zero Calibrate settles the needle lower', () => {
+    const average = (from) => {
+      const part = readings.slice(from).map((r) => r.fieldMg);
+      return part.reduce((sum, mg) => sum + mg, 0) / part.length;
+    };
+    vi.spyOn(Math, 'random').mockReturnValue(0.5); // no jitter or wander
+    setLive(true);
+    run(4000);
+    const before = average(120);
+    const start = readings.length;
+    zero();
+    run(4000);
+    expect(average(start + 60)).toBeLessThan(before / 2);
+    vi.restoreAllMocks();
   });
 
   it('Zero Calibrate forgets the peak', () => {

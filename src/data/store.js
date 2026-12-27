@@ -15,6 +15,7 @@ let saveTimer = null; // set while an edit is waiting to be written
 let writes = Promise.resolve(); // IndexedDB writes run one after another
 let persistenceAsked = false;
 let syncStarted = false;
+let loaded = false; // nothing is written before the saved data has been read, or a blank record could replace it
 let unreadable = false; // the saved data could not be opened: never write over it
 
 const stateListeners = new Set();
@@ -51,6 +52,8 @@ export async function load() {
   const main = await db.readRecord().catch(() => undefined); // blocked: fall back to the mirror
   const copies = [main, db.readMirror()].filter(schema.isObject);
   copies.sort((a, b) => schema.asTimestamp(b._saved) - schema.asTimestamp(a._saved));
+  cancelPendingSave(); // an edit made while loading belonged to the blank record
+  loaded = true;
   try {
     state = schema.hydrate(schema.migrate(copies[0]));
   } catch {
@@ -61,10 +64,14 @@ export async function load() {
   return state;
 }
 
-/** Applies `change(state)` and saves shortly after. */
+/**
+ * Applies `change(draft)` and saves shortly after. The draft, its profile and its settings are new objects, so React
+ * sees that something changed. Lists inside it must be replaced, not pushed to.
+ */
 export function update(change) {
-  change(state);
-  state = { ...state, _saved: Date.now() }; // a new object, so React sees that something changed
+  const draft = { ...state, profile: { ...state.profile }, settings: { ...state.settings } };
+  change(draft);
+  state = { ...draft, _saved: Date.now() };
   announce();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, SAVE_DELAY_MS);
@@ -103,7 +110,7 @@ function judgeSave(main, mirror) {
 /** Saves now. Resolves when both stores have been tried. */
 export function flush() {
   cancelPendingSave();
-  if (unreadable) return writes;
+  if (!loaded || unreadable) return writes;
   const snapshot = JSON.parse(JSON.stringify(state));
   // attempt() starts the mirror write immediately. While a page is closing, the slower IndexedDB write
   // may never finish, but this one always does.
@@ -162,6 +169,20 @@ export function addCase(raw) {
   });
   return true;
 }
+/** Replaces a filed case with a corrected one that has the same id. Returns false when it has no valid date. */
+export function updateCase(raw) {
+  const clean = schema.hydrateCase(raw);
+  if (!clean) return false;
+  update((s) => {
+    s.cases = s.cases.map((c) => (c.id === clean.id ? clean : c));
+  });
+  return true;
+}
+/** Keeps what was typed into an unfinished case. */
+export const setCaseDraft = (draft) =>
+  update((s) => {
+    s.caseDraft = schema.hydrateDraft(draft);
+  });
 export const removeCase = (id) =>
   update((s) => {
     s.cases = s.cases.filter((c) => c.id !== id);
@@ -188,6 +209,16 @@ export const setSetting = (key, value) =>
 export const setLastSeenVersion = (version) =>
   update((s) => {
     s.lastSeenVersion = schema.asText(version, schema.LIMITS.versionChars);
+  });
+/** Saves the hunt being played (see hunt/engine.js), or null when there is none. */
+export const setHunt = (hunt) =>
+  update((s) => {
+    s.hunt = hunt;
+  });
+/** Adds an ending to those found, once. */
+export const addEnding = (key) =>
+  update((s) => {
+    s.endings = [...new Set([...s.endings, key])];
   });
 export const sortedCases = () => [...state.cases].sort((a, b) => b.ts - a.ts);
 
@@ -220,6 +251,7 @@ export function resetForTests() {
   status = { level: 'ok', quota: false };
   writes = Promise.resolve();
   persistenceAsked = false;
+  loaded = false;
   unreadable = false;
   db.closeDatabase();
 }

@@ -3,7 +3,7 @@ import { INSTALL_STEPS } from '../../content/install.js';
 import { isAndroid, isInstalled, isIos } from '../../device/platform.js';
 import Button from '../ui/Button.jsx';
 import Sheet from '../ui/Sheet.jsx';
-import Tabs from '../ui/Tabs.jsx';
+import Tabs, { TabPanel } from '../ui/Tabs.jsx';
 
 const DEVICE_TABS = Object.entries(INSTALL_STEPS).map(([id, { label }]) => ({
   id,
@@ -30,12 +30,14 @@ export function InstallGuide({ onInstall }) {
           INSTALL NOW
         </Button>
       )}
-      <Tabs tabs={DEVICE_TABS} active={device} onSelect={setDevice} />
-      <ol className="list-decimal pl-5 text-sm flex flex-col gap-1">
-        {INSTALL_STEPS[device].steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
+      <Tabs name="install" tabs={DEVICE_TABS} active={device} onSelect={setDevice} />
+      <TabPanel name="install">
+        <ol className="list-decimal pl-5 text-sm flex flex-col gap-1">
+          {INSTALL_STEPS[device].steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </TabPanel>
     </>
   );
 }

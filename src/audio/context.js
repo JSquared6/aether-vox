@@ -7,8 +7,8 @@
 const MASTER_VOLUME = 0.9;
 const MUTE_FADE_S = 0.02;
 const NOISE_SECONDS = 2;
-export const ANALYSER_FFT = 512;
-export const ANALYSER_SMOOTHING = 0.4;
+const ANALYSER_FFT = 512;
+const ANALYSER_SMOOTHING = 0.4;
 
 let audio = null; // { ctx, master, analyser, noise }
 let muted = false;

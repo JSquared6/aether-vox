@@ -21,7 +21,7 @@ export async function exportBackup() {
   try {
     text = await buildBackup();
   } catch {
-    return 'BACKUP FAILED · YOUR TAPES COULD NOT BE READ';
+    return 'BACKUP FAILED · YOUR SAVED DATA COULD NOT BE READ';
   }
   const file = new File([text], `aether-vox-${date}.json`, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {

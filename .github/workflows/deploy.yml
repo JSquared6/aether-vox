@@ -1,20 +1,17 @@
 # Tests, builds and publishes the app to GitHub Pages whenever the main branch changes.
+# A pull request is tested in the same way, but nothing is published.
 # One-time setup: on GitHub open Settings > Pages and set "Source" to "GitHub Actions".
 name: Publish to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch: # adds a "Run workflow" button on the Actions page
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
-  publish:
+  verify:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,5 +23,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4

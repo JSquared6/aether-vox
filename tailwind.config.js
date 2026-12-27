@@ -3,9 +3,10 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
+      // The values are in src/styles/base.css.
       colors: {
-        amber: { glow: '#ffb347' },
-        paper: '#e8dcc0',
+        amber: { glow: 'rgb(var(--amber-rgb) / <alpha-value>)' },
+        paper: 'rgb(var(--paper-rgb) / <alpha-value>)',
       },
     },
   },
