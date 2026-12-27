@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { computeSpectrogram, phosphor } from '../../audio/spectrogram.js';
 
-/** A recording as a picture. `buffer` is an AudioBuffer, or null while the tape is still loading. */
+/**
+ * A recording as a picture.
+ *
+ * @param {{ buffer: AudioBuffer | null }} props null while the tape is still loading
+ */
 export default function TapeSpectrogram({ buffer }) {
-  const canvas = useRef(null);
+  const canvas = useRef(/** @type {any} */ (null));
   useEffect(() => {
     if (!buffer) return;
     const { columns, rows } = computeSpectrogram(buffer);

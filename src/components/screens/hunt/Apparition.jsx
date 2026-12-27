@@ -1,4 +1,8 @@
-/** A ghost that fades in and drifts over the glass. `near` makes it larger. It never flashes. */
+/**
+ * A ghost that fades in and drifts over the glass. It never flashes.
+ *
+ * @param {{ near?: boolean }} props `near` makes it larger
+ */
 export default function Apparition({ near = false }) {
   return (
     <div className="apparition" aria-hidden="true">

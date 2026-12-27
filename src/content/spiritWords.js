@@ -1,4 +1,8 @@
-/** Words the Spirit Box may speak. Keep them spooky but fine for young teens, and short: they must fit across the meter. */
+/**
+ * Words the Spirit Box may speak. Keep them spooky but fine for young teens, and short: they must fit across the meter.
+ *
+ * @module
+ */
 
 /** Names are also offered as the "spirit name" when a case is filed. */
 export const NAMES = [
@@ -58,6 +62,7 @@ export const NAMES = [
   'Grandpa',
 ];
 
+/** Everything it says that is not a name. */
 export const WORDS = [
   // Warnings
   'leave',

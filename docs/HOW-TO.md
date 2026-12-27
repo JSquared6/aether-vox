@@ -54,6 +54,24 @@ If you change the shape of existing data, also raise `SCHEMA_VERSION` and add a 
 the main record and backups. Tapes are stored apart and have no versions: give a new tape field a default in
 `hydrateTape()`.
 
+## Document a function
+
+Every function at the top of a file has a comment saying what it does. Give types to its inputs and its result:
+
+```js
+/**
+ * Reads a saved tape.
+ *
+ * @param {string} id
+ * @param {number} [maxSeconds] square brackets mean optional
+ * @returns {Promise<Tape>}
+ */
+```
+
+Add words after a name only when the name does not say it all, such as the unit or what `null` means. In a `@typedef`, the description goes below the name; above it, the reference leaves it out.
+
+Then run `npm run types` (do the types fit the code?), `npm run lint` (is anything undocumented?) and `npm run docs` (builds the reference).
+
 ## Release a new version
 
 1. Raise `"version"` in `package.json`, for example `1.0.0` to `1.1.0`.

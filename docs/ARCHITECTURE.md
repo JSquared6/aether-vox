@@ -10,6 +10,7 @@ src/
   main.jsx            starts the app
   App.jsx             joins the unit, the screens and the notices
   index.css           lists the style files; styles/ holds them, one per area
+  browser.d.ts       types for browser features that TypeScript does not know
   random.js, time.js  small helpers that every part except data/ may use
   sw.js               service worker: makes the app open offline
 
@@ -94,3 +95,11 @@ restarts and shows the release notes newer than the version that phone last used
 - iPhones have no vibration, no torch control and no install button for web apps. The code checks and carries on.
 - Chrome hides the real magnetic sensor, so most phones show MOTION. The cold-spot temperature is always simulated.
 - Sound, microphone, sensors and offline support need `https://` or `localhost`.
+
+## Types and the code reference
+
+The code is plain JavaScript. Its types are written in JSDoc comments, and `npm run types` uses TypeScript to check that the code agrees with them (settings: `tsconfig.json`). Nothing is converted and nothing extra ships.
+
+- A shape used in several places is a `@typedef` in the file that owns it. Saved data: `data/schema.js`.
+- `/** @import { Tape } from '...' */` brings in a type only. It disappears when the app is built, so it may cross the folder order above.
+- `npm run docs` turns the comments into a searchable site in `api-docs/` (settings: `typedoc.json`). It is not kept in git.

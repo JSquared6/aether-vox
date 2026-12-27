@@ -3,6 +3,14 @@
  *  - Help mode: tapping an element with data-help="<key>" shows that entry.
  *  - The field guide under Menu > Help lists them all, in this order.
  *  - The walkthrough (tour.js) points at the same data-help elements.
+ *
+ * @module
+ */
+
+/**
+ * The entries, by their data-help key.
+ *
+ * @type {Record<string, { title: string, text: string }>}
  */
 export const GUIDE = {
   power: {
@@ -55,5 +63,6 @@ export const GUIDE = {
   },
 };
 
+/** A nudge towards the two hidden features, at the end of the field guide. */
 export const SECRET_HINT =
   'The brass has secrets it does not label. Try pressing and holding things. Try tapping them twice.';

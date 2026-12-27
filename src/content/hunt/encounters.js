@@ -1,13 +1,40 @@
 /**
  * What the player meets after finding a place. Every encounter ends in a choice, and choices have consequences.
- *   act      1 (early), 2 (middle) or 3 (late): when it may happen
- *   test     optional task before the choice: { kind: 'hold' }, { kind: 'hear', words } or
- *            { kind: 'backwards', texts }. Each hunt uses one of the `words` or `texts`. Passing earns trust, failing costs some.
- *   choices  { text, result, trust, gives?, needs? }. `trust` is what the ghost thinks of it: above 0 is kind.
- *            `gives` and `needs` are keys of ITEMS. At least two choices must need nothing.
+ *
+ * @module
  */
 
-/** Things a player can win. They open choices later on and in the finale. */
+/**
+ * @typedef {object} Choice
+ * Something the player can do. At least two choices of an encounter must need nothing.
+ * @property {string} text on the button
+ * @property {string} result what happens then
+ * @property {number} trust what the ghost thinks of it: above 0 is kind
+ * @property {string} [gives] a key of ITEMS that the player wins
+ * @property {string} [needs] a key of ITEMS without which the choice is not offered
+ */
+/**
+ * @typedef {{ kind: 'hold' } | { kind: 'hear', words: { said: string, others: string[] }[] } | { kind: 'backwards',
+ *   texts: string[] }} Task
+ * A task before the choice. Passing it earns trust, failing costs some. Each hunt uses one of the `words` or `texts`.
+ *  - hold: keep a thumb on the plate
+ *  - hear: which word did the Spirit Box say? `others` are the wrong answers
+ *  - backwards: read a message written from right to left
+ */
+/**
+ * @typedef {object} Encounter
+ * One meeting with the ghost.
+ * @property {string} id
+ * @property {number} act when it may happen: 1 (early), 2 (middle) or 3 (late)
+ * @property {string} text
+ * @property {Task} [test]
+ * @property {Choice[]} choices
+ */
+/**
+ * Things a player can win. They open choices later on and in the finale.
+ *
+ * @type {Record<string, string>}
+ */
 export const ITEMS = {
   candle: 'Candle stub',
   key: 'Rusty key',
@@ -15,6 +42,11 @@ export const ITEMS = {
   bell: 'Silver bell',
 };
 
+/**
+ * Everything that can be met on the way.
+ *
+ * @type {Encounter[]}
+ */
 export const ENCOUNTERS = [
   {
     id: 'cold',

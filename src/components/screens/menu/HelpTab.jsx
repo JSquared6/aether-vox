@@ -1,6 +1,11 @@
 import { GUIDE, SECRET_HINT } from '../../../content/guide.js';
 import Button from '../../ui/Button.jsx';
 
+/**
+ * Ways to learn the app, and the field guide.
+ *
+ * @param {{ onOpen: (layer: string) => void }} props
+ */
 export default function HelpTab({ onOpen }) {
   return (
     <>

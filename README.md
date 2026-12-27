@@ -23,6 +23,8 @@ npm run verify     # run every check before you publish
 | `npm run check`    | Builds, then checks the offline file list, security policy and release notes.                                                |
 | `npm run test:e2e` | Builds, then uses the app in Chrome like a person would.                                                                     |
 | `npm run lint`     | Finds likely mistakes, unnamed numbers and untidy formatting.                                                                |
+| `npm run types`    | Checks that the code agrees with the types in its comments.                                                                  |
+| `npm run docs`     | Builds the code reference into `api-docs/`. Open `api-docs/index.html` in a browser.                                         |
 | `npm run format`   | Fixes the formatting.                                                                                                        |
 | `npm run icons`    | Redraws the PNG icons from `public/icon.svg`.                                                                                |
 

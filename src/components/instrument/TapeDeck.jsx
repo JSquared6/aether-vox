@@ -6,15 +6,33 @@ import Button from '../ui/Button.jsx';
 import LiveWaterfall from './LiveWaterfall.jsx';
 import Reels from './Reels.jsx';
 
+/** @import { Tape } from '../../data/schema.js' */
+/** @import { Say } from '../../hooks/useMessage.js' */
+
 const RECENT_TAPES = 3;
+/** @type {Record<string, string>} */
 const RECORD_LABEL = { waiting: 'Cancel recording', recording: 'Stop recording' };
 
-/** What the record key says: ready, waiting for the microphone, or counting down. */
+/**
+ * What the record key says: ready, waiting for the microphone, or counting down.
+ *
+ * @param {import('../../hooks/useTapeDeck.js').TapeDeckState} deck
+ * @returns {string}
+ */
 function recordKeyText({ activity, secondsLeft }) {
   if (activity === 'recording') return `■ 0:${String(secondsLeft).padStart(2, '0')}`;
   return activity === 'waiting' ? '✕ WAIT' : '● REC';
 }
 
+/**
+ * The newest tapes, one tap away.
+ *
+ * @param {object} props
+ * @param {Tape[]} props.tapes
+ * @param {Tape | undefined} props.chosen
+ * @param {boolean} props.busy a recording is under way
+ * @param {(id: string) => void} props.onChoose
+ */
 function RecentTapes({ tapes, chosen, busy, onChoose }) {
   if (tapes.length === 0)
     return (
@@ -40,13 +58,22 @@ function RecentTapes({ tapes, chosen, busy, onChoose }) {
   );
 }
 
-/** The reel-to-reel recorder. `live` keeps the waterfall running while the unit is on. */
+/**
+ * The reel-to-reel recorder.
+ *
+ * @param {object} props
+ * @param {Tape[]} props.tapes
+ * @param {boolean} props.live keeps the waterfall running while the unit is on
+ * @param {Say} props.say
+ * @param {(text: string) => void} props.onProblem gets an explanation when recording fails
+ */
 export default function TapeDeck({ tapes, live, say, onProblem }) {
   const deck = useTapeDeck({ tapes, say, onProblem });
   const recording = deck.activity === 'recording' || deck.activity === 'waiting';
   const playing = deck.activity === 'playing';
   const turning = deck.activity === 'recording' || playing;
 
+  /** @param {import('../../content/playback.js').PlaybackMode['id']} id */
   const chooseMode = (id) => {
     clunk(CLUNK.key);
     haptic(BUZZ.tick);

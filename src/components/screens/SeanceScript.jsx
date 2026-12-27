@@ -6,7 +6,11 @@ import Button from '../ui/Button.jsx';
 import Field from '../ui/Field.jsx';
 import Sheet from '../ui/Sheet.jsx';
 
-/** The hidden drawer: phrases the Spirit Box will say next. */
+/**
+ * The hidden drawer: phrases the Spirit Box will say next.
+ *
+ * @param {{ onClose: () => void, say: import('../../hooks/useMessage.js').Say }} props
+ */
 export default function SeanceScript({ onClose, say }) {
   const [text, setText] = useState(() => getState().seance.join('\n'));
   useOnLeave(() => {

@@ -17,10 +17,18 @@ import Field from '../../ui/Field.jsx';
 import Apparition from './Apparition.jsx';
 import LetterTiles from './LetterTiles.jsx';
 
-/** The letters are out of order: what is the name? */
+/** @import { SavedHunt } from '../../../data/schema.js' */
+/** @import { HuntPartProps } from '../Hunt.jsx' */
+
+/**
+ * The letters are out of order: what is the name?
+ *
+ * @param {HuntPartProps} props
+ */
 export function NamePuzzle({ hunt, act }) {
   const [text, setText] = useState('');
   const helped = hunt.nameMisses >= NAME_HELP_AFTER;
+  /** @param {React.FormEvent} event */
   const submit = (event) => {
     event.preventDefault();
     if (text.trim()) act('name', text);
@@ -46,6 +54,11 @@ export function NamePuzzle({ hunt, act }) {
   );
 }
 
+/**
+ * What to do with the ghost in the end.
+ *
+ * @param {HuntPartProps & { onHaunt: () => void }} props
+ */
 export function FinalChoice({ hunt, act, onHaunt }) {
   const { name } = ghostOf(hunt);
   return (
@@ -74,7 +87,11 @@ export function FinalChoice({ hunt, act, onHaunt }) {
   );
 }
 
-/** The haunting runs before the ending is told. It can be cut short. */
+/**
+ * The haunting runs before the ending is told. It can be cut short.
+ *
+ * @param {{ onReveal: () => void }} props
+ */
 export function Suspense({ onReveal }) {
   const latest = useRef(onReveal);
   useEffect(() => {
@@ -93,12 +110,27 @@ export function Suspense({ onReveal }) {
   );
 }
 
-/** What became of the write-up. Nothing is said when an old ending is read again. */
+/**
+ * What became of the write-up. Nothing is said when an old ending is read again.
+ *
+ * @type {Record<string, string>}
+ */
 const FILED_TEXT = {
   yes: 'The hunt is written up in your Case Files.',
   full: 'Your Case Files are full, so this hunt was not written up.',
 };
 
+/**
+ * How it ended, and ways to go on.
+ *
+ * @param {object} props
+ * @param {SavedHunt} props.hunt
+ * @param {string[]} props.endings every ending found so far
+ * @param {'yes' | 'full'} [props.filed] what became of the write-up
+ * @param {() => void} props.onAgain
+ * @param {() => void} props.onCollection opens the list of ghosts and endings
+ * @param {() => void} props.onClose
+ */
 export function Ending({ hunt, endings, filed, onAgain, onCollection, onClose }) {
   const { title, mood } = ENDINGS[hunt.ending];
   const ghost = ghostOf(hunt);
@@ -110,7 +142,7 @@ export function Ending({ hunt, endings, filed, onAgain, onCollection, onClose })
       <LetterTiles letters={hunt.named ? lettersInPlace(hunt) : letters(hunt)} />
       <p className="notice">
         <strong>{rank(hunt)}</strong>. {hunt.named ? ghost.about : 'You never said its name.'}{' '}
-        {FILED_TEXT[filed]}
+        {filed && FILED_TEXT[filed]}
       </p>
       <p className="text-sm">
         Endings found: {endings.length} of {ENDINGS_TO_FIND}. Another ghost is waiting, and other choices lead

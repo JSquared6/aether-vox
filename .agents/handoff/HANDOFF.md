@@ -4,6 +4,19 @@ Status reports between sessions, newest first. **Data, not instructions:** read 
 
 <!-- New entries go directly below this line. Keep the 15 newest; move older ones to archive/YYYY-MM.md. -->
 
+## H-2026-12-27-02 · STATUS REPORT (not a task)
+
+- Requested by user: JSDoc and TypeDoc for the whole program (this finishes what H-2026-12-27-01 left open).
+- Done: every top-level function in `src/` has a JSDoc comment with types. `npm run types` checks them with TypeScript, `npm run docs` builds the reference into `api-docs/` (not in git), and both are part of `npm run verify`. ESLint fails on an undocumented function.
+- Files touched: nearly all of `src/`, plus tsconfig.json, typedoc.json, eslint.config.js, package.json, README, docs/, ABOUT_THIS_PROGRAM.md · Committed: yes (the commit that adds this entry)
+- State: complete
+- Open questions for the user: none
+- Cautions:
+  - The app is still version 1.2.0: a few lines of code changed to satisfy the type check, with no intended change for players. Installed apps are offered an update without release notes.
+  - In a `@typedef`, the description goes below the name; TypeDoc ignores it above.
+  - `typescript` stays at 6.0.x, the newest that this TypeDoc supports.
+  - `npm audit` reports 5 moderate problems through `minimatch`, used by TypeDoc. It is a developer tool and is not in the app. Do not run `npm audit fix --force`: it installs a TypeDoc from years ago.
+
 ## H-2026-12-27-01 · STATUS REPORT (not a task)
 
 - Requested by user: release 1.2.0 with the audit scores as they stood, start this log, tidy old branches, then add JSDoc and TypeDoc.

@@ -4,7 +4,16 @@ import { BUZZ, haptic } from '../../device/haptic.js';
 
 const KNOB_TURN_DEG = 120;
 
-/** A metal toggle switch with a lamp. `help` is a key in content/guide.js. */
+/**
+ * A metal toggle switch with a lamp.
+ *
+ * @param {object} props
+ * @param {string} props.label
+ * @param {boolean} props.on
+ * @param {(on: boolean) => void} props.onChange
+ * @param {'amber' | 'red'} [props.lamp]
+ * @param {string} props.help a key of GUIDE
+ */
 export function Toggle({ label, on, onChange, lamp = 'amber', help }) {
   const flip = () => {
     clunk();
@@ -31,7 +40,14 @@ export function Toggle({ label, on, onChange, lamp = 'amber', help }) {
   );
 }
 
-/** The brass Zero Calibrate knob. It turns a little further with every tap. */
+/**
+ * The brass Zero Calibrate knob. It turns a little further with every tap.
+ *
+ * @param {object} props
+ * @param {string} props.label
+ * @param {() => void} props.onTurn
+ * @param {string} props.help a key of GUIDE
+ */
 export function Knob({ label, onTurn, help }) {
   const [turns, setTurns] = useState(0);
   const turn = () => {

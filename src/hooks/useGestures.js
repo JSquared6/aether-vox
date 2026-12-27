@@ -4,9 +4,15 @@ const LONG_PRESS_MS = 700;
 const DOUBLE_TAP_MS = 380;
 const PRESS_KEYS = [' ', 'Enter'];
 
-/** Props that call `onLongPress` when an element is pressed and held, by finger or with Space or Enter. */
+/**
+ * For things that react to being pressed and held, by finger or with Space or Enter.
+ *
+ * @param {() => void} onLongPress
+ * @returns {React.HTMLAttributes<HTMLElement>} props for the element
+ */
 export function useLongPress(onLongPress) {
-  const timer = useRef(null);
+  /** @type {React.RefObject<ReturnType<typeof setTimeout> | undefined>} */
+  const timer = useRef(undefined);
   const cancel = () => clearTimeout(timer.current);
   const press = () => {
     cancel();
@@ -28,7 +34,12 @@ export function useLongPress(onLongPress) {
   };
 }
 
-/** A click handler that calls `onDoubleTap` on the second of two quick taps. */
+/**
+ * For things that react to two quick taps.
+ *
+ * @param {() => void} onDoubleTap
+ * @returns {() => void} a click handler
+ */
 export function useDoubleTap(onDoubleTap) {
   const lastTap = useRef(0);
   return () => {

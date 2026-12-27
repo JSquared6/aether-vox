@@ -1,6 +1,8 @@
 /**
  * Draws sound as a picture: time runs left to right, pitch goes up, brighter means louder.
  * Uses a standard radix-2 FFT, so FFT_SIZE must be a power of two.
+ *
+ * @module
  */
 const FFT_SIZE = 512;
 const ROWS = 160;
@@ -21,7 +23,12 @@ const PHOSPHOR = [
   { at: 1, rgb: [255, 244, 200] },
 ];
 
-/** The colour for a brightness from 0 to 255. */
+/**
+ * The colour for a brightness from 0 to 255.
+ *
+ * @param {number} brightness
+ * @returns {number[]} [red, green, blue], each 0 to 255
+ */
 export function phosphor(brightness) {
   const level = Math.min(1, brightness / BRIGHTEST);
   const upper = Math.max(
@@ -34,7 +41,12 @@ export function phosphor(brightness) {
   return from.rgb.map((channel, i) => Math.round(channel + (to.rgb[i] - channel) * blend));
 }
 
-/** Puts samples in the order the FFT needs: each index with its binary digits reversed. */
+/**
+ * Puts samples in the order the FFT needs: each index with its binary digits reversed.
+ *
+ * @param {Float32Array} re
+ * @param {Float32Array} im
+ */
 function reorder(re, im) {
   let target = 0;
   for (let i = 1; i < re.length; i += 1) {
@@ -51,7 +63,12 @@ function reorder(re, im) {
   }
 }
 
-/** In-place FFT of real parts `re` and imaginary parts `im`. */
+/**
+ * Fast Fourier transform: turns a slice of sound into the strength of each pitch in it. Works in place.
+ *
+ * @param {Float32Array} re real parts; the length must be a power of two
+ * @param {Float32Array} im imaginary parts, just as long; all 0 for sound
+ */
 export function fft(re, im) {
   reorder(re, im);
   for (let size = 2; size <= re.length; size *= 2) {
@@ -74,7 +91,13 @@ export function fft(re, im) {
   }
 }
 
-/** Loudness (0 to 255) of each row for the slice of sound starting at `offset`; row 0 is the lowest pitch. */
+/**
+ * Loudness (0 to 255) of each row for the slice of sound starting at `offset`; row 0 is the lowest pitch.
+ *
+ * @param {Float32Array} samples
+ * @param {number} offset index of the slice's first sample
+ * @returns {Uint8Array}
+ */
 function analyseColumn(samples, offset) {
   const re = new Float32Array(FFT_SIZE);
   const im = new Float32Array(FFT_SIZE);
@@ -92,7 +115,12 @@ function analyseColumn(samples, offset) {
   });
 }
 
-/** Returns { columns, rows }: `columns` is a list of Uint8Array(rows). */
+/**
+ * Turns a recording into a picture.
+ *
+ * @param {AudioBuffer} buffer
+ * @returns {{ columns: Uint8Array[], rows: number }} one list of `rows` loudness values (0 to 255) per moment in time
+ */
 export function computeSpectrogram(buffer) {
   const samples = buffer.getChannelData(0);
   const step = Math.max(FFT_SIZE, Math.ceil(samples.length / MAX_COLUMNS));

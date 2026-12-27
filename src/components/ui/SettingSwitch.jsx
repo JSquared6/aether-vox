@@ -1,7 +1,14 @@
 import { clunk, CLUNK } from '../../audio/sounds.js';
 import Button from './Button.jsx';
 
-/** A full-width on/off setting. */
+/**
+ * A full-width on/off setting.
+ *
+ * @param {object} props
+ * @param {string} props.label
+ * @param {boolean} props.on
+ * @param {(on: boolean) => void} props.onChange
+ */
 export default function SettingSwitch({ label, on, onChange }) {
   const flip = () => {
     clunk(CLUNK.key);

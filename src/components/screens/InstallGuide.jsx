@@ -10,12 +10,21 @@ const DEVICE_TABS = Object.entries(INSTALL_STEPS).map(([id, { label }]) => ({
   label: label.toUpperCase(),
 }));
 
+/**
+ * Which steps to show first.
+ *
+ * @returns {string} a key of INSTALL_STEPS
+ */
 function detectDevice() {
   if (isIos()) return 'ios';
   return isAndroid() ? 'android' : 'desktop';
 }
 
-/** How to put the app on the home screen. `onInstall` is null where the browser has no install button. */
+/**
+ * How to put the app on the home screen.
+ *
+ * @param {{ onInstall: (() => void) | null }} props `onInstall` is null where the browser has no install button
+ */
 export function InstallGuide({ onInstall }) {
   const [device, setDevice] = useState(detectDevice);
   if (isInstalled()) return <p className="text-sm">Done: you are using the installed app.</p>;
@@ -42,7 +51,11 @@ export function InstallGuide({ onInstall }) {
   );
 }
 
-/** The same guide as a drawer, opened from the Menu. */
+/**
+ * The same guide as a drawer, opened from the Menu.
+ *
+ * @param {{ onClose: () => void, onInstall: (() => void) | null }} props
+ */
 export default function InstallSheet({ onClose, onInstall }) {
   return (
     <Sheet title="How to install" onClose={onClose}>

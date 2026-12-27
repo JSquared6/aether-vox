@@ -1,6 +1,10 @@
 import { collection, ENDINGS_TO_FIND } from '../../../hunt/engine.js';
 
-/** Which ghosts and endings the player has found. The rest stay a mystery. */
+/**
+ * Which ghosts and endings the player has found. The rest stay a mystery.
+ *
+ * @param {{ endings: string[] }} props
+ */
 export default function Collection({ endings }) {
   return (
     <section className="flex flex-col gap-2">

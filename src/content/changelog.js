@@ -1,15 +1,27 @@
-// Release notes shown to people after they update ("What's new").
-//
-// How to release: docs/HOW-TO.md, "Release a new version". The newest entry must match package.json.
-// People who already have the app see every entry newer than the version they last used.
-//
-// Entry fields:
-//   version  string   "major.minor.patch", must match package.json for the newest entry
-//   date     string   plain text, e.g. "2026-12-27"
-//   title    string   one short line
-//   items    string[] plain-language bullets for players, not developers
-//   tour     optional list of { sel, title, text } to highlight new controls (sel is a CSS selector, see content/tour.js)
+/**
+ * Release notes shown to people after they update ("What's new").
+ *
+ * How to release: docs/HOW-TO.md, "Release a new version". The newest entry must match package.json.
+ * People who already have the app see every entry newer than the version they last used.
+ *
+ * @module
+ */
 
+/**
+ * @typedef {object} Release
+ * The notes of one version.
+ * @property {string} version "major.minor.patch"; the newest must match package.json
+ * @property {string} date plain text, such as "2026-12-27"
+ * @property {string} title one short line
+ * @property {string[]} items plain-language bullets for players, not developers
+ * @property {import('./tour.js').TourStep[]} [tour] points at new controls: a "Show me" button appears
+ */
+
+/**
+ * Release notes, newest first.
+ *
+ * @type {Release[]}
+ */
 export const RELEASES = [
   {
     version: '1.2.0',
@@ -58,10 +70,21 @@ export const RELEASES = [
   },
 ];
 
-/** Splits "1.10.2" into [1, 10, 2]. Missing or odd parts count as 0. */
+/**
+ * Splits "1.10.2" into [1, 10, 2]. Missing or odd parts count as 0.
+ *
+ * @param {string} version
+ * @returns {number[]}
+ */
 const parts = (version) => version.split('.').map((part) => Number(part) || 0);
 
-/** Returns a positive number when version `a` is newer than `b`, negative when older, 0 when equal. */
+/**
+ * Compares two versions.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {number} positive when `a` is newer, negative when older, 0 when equal
+ */
 export function compareVersions(a, b) {
   const left = parts(a);
   const right = parts(b);
@@ -75,6 +98,11 @@ export function compareVersions(a, b) {
 
 const MAX_SHOWN = 5;
 
-/** Entries newer than `lastSeen`, newest first, a handful at most. '' means every version counts as new. */
+/**
+ * Entries newer than `lastSeen`, newest first, a handful at most. '' means every version counts as new.
+ *
+ * @param {string} lastSeen a version, such as "1.0.0"
+ * @returns {Release[]}
+ */
 export const entriesSince = (lastSeen) =>
   RELEASES.filter((release) => compareVersions(release.version, lastSeen) > 0).slice(0, MAX_SHOWN);

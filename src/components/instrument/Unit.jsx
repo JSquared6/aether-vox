@@ -8,11 +8,21 @@ import TapeDeck from './TapeDeck.jsx';
 
 /**
  * The whole instrument, from nameplate to dock.
- *  - `instrument` comes from useInstrument(); `status` is the text on the status line,
- *    `word` what the Spirit Box is saying
- *  - `shaking`: whether the haunting may shake the unit
- *  - `covered`: another screen is on top, so nothing here can be tapped or read out
- *  - `onExplain(topic)`: help mode. Taps explain a control instead of using it. null when help mode is off.
+ *
+ * @param {object} props
+ * @param {import('../../hooks/useInstrument.js').Instrument} props.instrument
+ * @param {import('../../data/schema.js').Tape[]} props.tapes
+ * @param {boolean} props.soundOn
+ * @param {boolean} props.shaking whether the haunting may shake the unit
+ * @param {string} props.status the text on the status line
+ * @param {string | null} props.word what the Spirit Box is saying
+ * @param {import('../../hooks/useMessage.js').Say} props.say
+ * @param {boolean} props.covered another screen is on top, so nothing here can be tapped or read out
+ * @param {((topic: string) => void) | null} props.onExplain help mode: taps explain a control instead of using it.
+ *   null when it is off
+ * @param {(layer: string) => void} props.onOpen
+ * @param {() => void} props.onPlateHeld
+ * @param {(text: string) => void} props.onProblem gets an explanation when recording fails
  */
 export default function Unit({
   instrument,
@@ -31,11 +41,14 @@ export default function Unit({
   const { powered, spiritOn, live, haunt } = instrument;
   const manifesting = haunt.stage === STAGE.manifestation;
 
+  /** @param {React.MouseEvent<HTMLElement>} event */
   const explainInstead = (event) => {
     if (!onExplain) return;
     event.preventDefault();
     event.stopPropagation();
-    const topic = event.target.closest('[data-help]')?.dataset.help;
+    const topic = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (event.target).closest('[data-help]')
+    )?.dataset.help;
     if (topic) onExplain(topic);
   };
 

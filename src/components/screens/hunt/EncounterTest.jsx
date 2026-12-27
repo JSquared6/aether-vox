@@ -10,6 +10,11 @@ import { isSameText } from '../../../hunt/answers.js';
 import Button from '../../ui/Button.jsx';
 import Field from '../../ui/Field.jsx';
 
+/**
+ * @typedef {(passed: boolean) => void} OnDone
+ * Called once, when a task is over.
+ */
+
 const HOLD_SECONDS = 5;
 const HOLD_MS = HOLD_SECONDS * 1000;
 const HOLD_TICK_MS = 80;
@@ -17,20 +22,32 @@ const HOLD_TICK_MS = 80;
 const LET_GO_MS = 700;
 const HOLD_KEYS = [' ', 'Enter'];
 
+/**
+ * What the plate says.
+ *
+ * @param {number} progress
+ * @param {boolean} letGo
+ * @returns {string}
+ */
 function holdText(progress, letGo) {
   if (letGo) return 'YOU LET GO';
   return progress > 0 ? "DON'T LET GO" : 'HOLD HERE';
 }
 
-/** Keep a thumb on the plate while the rumble grows. Letting go early fails. */
+/**
+ * Keep a thumb on the plate while the rumble grows. Letting go early fails.
+ *
+ * @param {{ onDone: OnDone }} props
+ */
 function HoldTest({ onDone }) {
   const [progress, setProgress] = useState(0);
   const [letGo, setLetGo] = useState(false);
-  const timer = useRef(null);
+  /** @type {React.RefObject<ReturnType<typeof setInterval> | undefined>} */
+  const timer = useRef(undefined);
 
   const stop = useCallback(() => {
     clearInterval(timer.current);
-    timer.current = null;
+    timer.current = undefined;
     setRumble(0);
   }, []);
   useEffect(() => stop, [stop]);
@@ -43,7 +60,7 @@ function HoldTest({ onDone }) {
   }, [letGo]);
 
   const press = () => {
-    if (timer.current !== null || letGo) return;
+    if (timer.current !== undefined || letGo) return;
     ensureAudio();
     haptic(BUZZ.press);
     const startedAt = Date.now();
@@ -58,7 +75,7 @@ function HoldTest({ onDone }) {
     }, HOLD_TICK_MS);
   };
   const release = () => {
-    if (timer.current === null) return;
+    if (timer.current === undefined) return;
     stop();
     setLetGo(true);
   };
@@ -84,10 +101,19 @@ function HoldTest({ onDone }) {
   );
 }
 
-/** Hides every second letter: a clue for those who cannot hear the word. */
+/**
+ * Hides every second letter: a clue for those who cannot hear the word.
+ *
+ * @param {string} word
+ * @returns {string}
+ */
 const faint = (word) => [...word].map((letter, i) => (i % 2 === 0 ? letter : '·')).join(' ');
 
-/** The Spirit Box says a word; which one was it? */
+/**
+ * The Spirit Box says a word; which one was it?
+ *
+ * @param {{ test: { said: string, others: string[] }, onDone: OnDone }} props
+ */
 function HearTest({ test, onDone }) {
   const [heard, setHeard] = useState(false);
   const { sound } = useSavedState().settings;
@@ -128,10 +154,15 @@ function HearTest({ test, onDone }) {
   );
 }
 
-/** A message written backwards, to be typed the right way round. */
+/**
+ * A message written backwards, to be typed the right way round.
+ *
+ * @param {{ test: { text: string }, onDone: OnDone }} props
+ */
 function BackwardsTest({ test, onDone }) {
   const [text, setText] = useState('');
   const [wrong, setWrong] = useState(false);
+  /** @param {React.FormEvent} event */
   const submit = (event) => {
     event.preventDefault();
     if (isSameText(text, test.text)) onDone(true);
@@ -152,10 +183,16 @@ function BackwardsTest({ test, onDone }) {
   );
 }
 
+/** @type {Record<string, React.ComponentType<any>>} */
 const TESTS = { hold: HoldTest, hear: HearTest, backwards: BackwardsTest };
 
-/** The task of an encounter. onDone(true) when passed. */
+/**
+ * The task of an encounter.
+ *
+ * @param {{ test: import('../../../hunt/engine.js').HuntTask | undefined, onDone: OnDone }} props
+ */
 export default function EncounterTest({ test, onDone }) {
+  if (!test) return null;
   const Test = TESTS[test.kind];
   return <Test test={test} onDone={onDone} />;
 }

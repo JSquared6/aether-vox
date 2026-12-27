@@ -19,9 +19,26 @@ import { Ending, FinalChoice, NamePuzzle, Suspense } from './hunt/Finale.jsx';
 import LetterTiles from './hunt/LetterTiles.jsx';
 import Riddle from './hunt/Riddle.jsx';
 
+/** @import { Place } from '../../content/hunt/places.js' */
+/** @import { SavedHunt } from '../../data/schema.js' */
+
+/**
+ * @typedef {object} HuntPartProps
+ * What every part of The Hunt gets.
+ * @property {SavedHunt} hunt
+ * @property {(action: string, value?: any) => void} act plays a step, see ACTIONS in hunt/engine.js
+ */
+
 const SCARE_VOLUME = 0.3;
 
-/** The first page. `onReread` is given when the last ending can be read again. */
+/**
+ * The first page.
+ *
+ * @param {object} props
+ * @param {string[]} props.endings
+ * @param {() => void} props.onStart
+ * @param {(() => void) | null} props.onReread opens the last ending again; null when there is none
+ */
 function Welcome({ endings, onStart, onReread }) {
   return (
     <>
@@ -46,13 +63,18 @@ function Welcome({ endings, onStart, onReread }) {
   );
 }
 
+/**
+ * Which of two signs to follow.
+ *
+ * @param {HuntPartProps} props
+ */
 function Fork({ hunt, act }) {
   return (
     <>
       <p>{hunt.clue === 0 ? 'It knows that you are here.' : 'It has moved.'} Which sign do you follow?</p>
       <div className="grid gap-2">
         {hunt.trails.map((id) => {
-          const lines = ZONES[PLACES.find((place) => place.id === id).zone];
+          const lines = ZONES[/** @type {Place} */ (PLACES.find((place) => place.id === id)).zone];
           return (
             <Button key={id} className="choice" onClick={() => act('follow', id)}>
               {lines[hunt.clue % lines.length]}
@@ -64,6 +86,11 @@ function Fork({ hunt, act }) {
   );
 }
 
+/**
+ * What came of the choice.
+ *
+ * @param {HuntPartProps} props
+ */
 function Aftermath({ hunt, act }) {
   const { result, gives } = encounterOf(hunt).choices[hunt.choice];
   return (
@@ -81,7 +108,11 @@ function Aftermath({ hunt, act }) {
   );
 }
 
-/** What the player walked into: whether the letter was won, and who is there. */
+/**
+ * What the player walked into: whether the letter was won, and who is there.
+ *
+ * @param {{ hunt: SavedHunt }} props
+ */
 function Meeting({ hunt }) {
   const lost = !hunt.won.includes(hunt.clue);
   return (
@@ -96,6 +127,11 @@ function Meeting({ hunt }) {
   );
 }
 
+/**
+ * The encounter's task.
+ *
+ * @param {HuntPartProps} props
+ */
 function Task({ hunt, act }) {
   return (
     <div className="task flex flex-col gap-3">
@@ -105,7 +141,11 @@ function Task({ hunt, act }) {
   );
 }
 
-/** After a task the meeting has been read already: only its result is shown, so that the choices fit a small screen. */
+/**
+ * After a task the meeting has been read already: only its result is shown, so that the choices fit a small screen.
+ *
+ * @param {HuntPartProps} props
+ */
 function Choose({ hunt, act }) {
   return (
     <>
@@ -128,7 +168,11 @@ function Choose({ hunt, act }) {
   );
 }
 
-/** How far the hunt is, and what the player carries. */
+/**
+ * How far the hunt is, and what the player carries.
+ *
+ * @param {{ hunt: SavedHunt }} props
+ */
 function Progress({ hunt }) {
   return (
     <>
@@ -142,6 +186,11 @@ function Progress({ hunt }) {
   );
 }
 
+/**
+ * What to show in each phase of a hunt.
+ *
+ * @type {Record<string, React.ComponentType<any>>}
+ */
 const PARTS = {
   fork: Fork,
   riddle: Riddle,
@@ -152,13 +201,24 @@ const PARTS = {
   finale: FinalChoice,
   ending: Ending,
 };
+/**
+ * The drawer's title: how far the hunt is.
+ *
+ * @param {SavedHunt} hunt
+ * @returns {string}
+ */
 const titleOf = (hunt) => (hunt.clue < CLUES ? `The Hunt · clue ${hunt.clue + 1} of ${CLUES}` : 'The Hunt');
 const WITH_PROGRESS = ['fork', 'riddle', 'encounter', 'choose', 'aftermath'];
 
 /**
  * The Hunt: a scavenger hunt round the house in which the player's choices steer the story. The rules are in
- * hunt/engine.js and the words in content/hunt/. `onHaunt` starts the ten-second haunting for the finale
- * and `onCalm` ends it. The ending is shown after it, so that nothing flashes over text.
+ * hunt/engine.js and the words in content/hunt/. The ending is shown after the haunting, so that nothing
+ * flashes over text.
+ *
+ * @param {object} props
+ * @param {() => void} props.onClose
+ * @param {() => void} props.onHaunt starts the ten-second haunting for the finale
+ * @param {() => void} props.onCalm ends it
  */
 export default function Hunt({ onClose, onHaunt, onCalm }) {
   const { hunt, endings, start, act, updatePeak, stop, filed } = useHunt();
@@ -176,6 +236,12 @@ export default function Hunt({ onClose, onHaunt, onCalm }) {
     scrollSheetToTop();
   }, [page]);
 
+  /**
+   * Plays a step, with its sound and vibration.
+   *
+   * @param {string} action
+   * @param {any} [value]
+   */
   const step = (action, value) => {
     ensureAudio();
     clunk(CLUNK.key);
@@ -205,6 +271,7 @@ export default function Hunt({ onClose, onHaunt, onCalm }) {
     updatePeak();
     setInSuspense(false);
   };
+  /** @type {React.ComponentType<any>} each takes the props it needs */
   const Part = inSuspense ? Suspense : PARTS[hunt.phase];
   return (
     <Sheet title={titleOf(hunt)} onClose={onClose}>

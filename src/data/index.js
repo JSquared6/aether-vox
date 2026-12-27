@@ -1,4 +1,8 @@
-/** Everything the rest of the app may use from the data layer. Import from here, not from the files behind it. */
+/**
+ * Everything the rest of the app may use from the data layer. Import from here, not from the files behind it.
+ *
+ * @module
+ */
 export { APP_VERSION, LIMITS, newId, TAPE_CATEGORIES, TAPE_GRADES } from './schema.js';
 export {
   addCase,

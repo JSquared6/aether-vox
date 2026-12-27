@@ -12,9 +12,14 @@ const HIGHLIGHT_MARGIN = 6;
 const CARD_GAP = 12;
 const CARD_MIN_HEIGHT = 220;
 
-/** Where the highlighted control is on screen, or null for a step without one. */
+/**
+ * Where the highlighted control is on screen.
+ *
+ * @param {string | undefined} selector
+ * @returns {DOMRect | null} null for a step without one
+ */
 function useTarget(selector) {
-  const [box, setBox] = useState(null);
+  const [box, setBox] = useState(/** @type {DOMRect | null} */ (null));
   useLayoutEffect(() => {
     const measure = () => {
       const target = selector && document.querySelector(selector);
@@ -35,6 +40,9 @@ function useTarget(selector) {
 /**
  * Puts the card above or below the control, whichever has more room. When neither has enough (a phone held
  * sideways) it goes beside the control. The card scrolls inside if it is still too tall.
+ *
+ * @param {DOMRect | null} box
+ * @returns {React.CSSProperties}
  */
 function cardPosition(box) {
   if (!box) return { top: CARD_GAP, bottom: CARD_GAP, margin: 'auto' }; // centred, scrolling if it must
@@ -49,6 +57,11 @@ function cardPosition(box) {
   return { bottom: window.innerHeight - box.top + CARD_GAP, maxHeight: above - CARD_GAP };
 }
 
+/**
+ * Darkens everything but the control.
+ *
+ * @param {{ box: DOMRect | null }} props
+ */
 function Highlight({ box }) {
   if (!box) return <div className="tour-dim" />;
   const size = { width: box.width + 2 * HIGHLIGHT_MARGIN, height: box.height + 2 * HIGHLIGHT_MARGIN };
@@ -60,12 +73,25 @@ function Highlight({ box }) {
   );
 }
 
-/** Walks through the controls one at a time. `steps` is described in content/tour.js, `index` is the one to show. */
+/**
+ * Walks through the controls one at a time.
+ *
+ * @param {object} props
+ * @param {import('../../content/tour.js').TourStep[]} props.steps
+ * @param {number} props.index the step to show
+ * @param {() => void} props.onNext
+ * @param {() => void} props.onBack
+ * @param {() => void} props.onSkip
+ * @param {() => void} props.onFinish
+ * @param {() => void} props.onHunt starts The Hunt
+ * @param {boolean} props.powered
+ * @param {() => void} props.onPower
+ */
 export default function Tour({ steps, index, onNext, onBack, onSkip, onFinish, onHunt, powered, onPower }) {
   const [name, setNameText] = useState(getState().profile.name);
   const step = steps[index];
   const box = useTarget(step.sel);
-  const card = useRef(null);
+  const card = useRef(/** @type {any} */ (null));
   const skip = () => {
     setSetting('tourDone', true);
     onSkip();

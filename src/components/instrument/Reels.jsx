@@ -1,6 +1,14 @@
 const REEL = { leftX: 52, rightX: 148, y: 50, emptyRadius: 29, tapeThickness: 11 };
 const SPOKE_ANGLES = [0, 120, 240];
 
+/**
+ * One reel, with as much tape on it as `fill` says.
+ *
+ * @param {object} props
+ * @param {number} props.x
+ * @param {number} props.fill 0 (empty) to 1
+ * @param {string} props.motion
+ */
 function Reel({ x, fill, motion }) {
   return (
     <>
@@ -29,7 +37,13 @@ function Reel({ x, fill, motion }) {
   );
 }
 
-/** Two tape reels. `motion` is '' (still) or CSS classes: 'run', plus 'rev' or 'slow'. `progress` runs 0 to 1. */
+/**
+ * Two tape reels.
+ *
+ * @param {object} props
+ * @param {string} props.motion '' (still) or CSS classes: 'run', plus 'rev' or 'slow'
+ * @param {number} props.progress 0 to 1
+ */
 export default function Reels({ motion, progress }) {
   return (
     <svg

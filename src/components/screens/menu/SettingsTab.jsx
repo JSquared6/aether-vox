@@ -10,14 +10,25 @@ import FlashingSwitch from '../../ui/FlashingSwitch.jsx';
 import SettingSwitch from '../../ui/SettingSwitch.jsx';
 import BackupButtons from '../BackupButtons.jsx';
 
-/** On/off settings: the key in the saved record, and its label. */
+/** @import { Say } from '../../../hooks/useMessage.js' */
+
+/**
+ * On/off settings: the key in the saved record, and its label.
+ *
+ * @type {{ key: 'haptics' | 'keepAwake', label: string }[]}
+ */
 const SWITCHES = [
   { key: 'haptics', label: 'Vibration' },
   { key: 'keepAwake', label: 'Keep screen on' },
 ];
 
-/** Switching it on asks for the camera right away, so the question never comes as a surprise later. */
+/**
+ * Switching it on asks for the camera right away, so the question never comes as a surprise later.
+ *
+ * @param {{ on: boolean, say: Say }} props
+ */
 function CameraLightSwitch({ on, say }) {
+  /** @param {boolean} wanted */
   const change = async (wanted) => {
     if (wanted) {
       const found = await torchInit();
@@ -39,8 +50,9 @@ function CameraLightSwitch({ on, say }) {
   );
 }
 
+/** The version, the space used and whether the browser may clear it. */
 function StorageInfo() {
-  const [info, setInfo] = useState(null);
+  const [info, setInfo] = useState(/** @type {Awaited<ReturnType<typeof storageInfo>> | null} */ (null));
   useEffect(() => {
     storageInfo().then(setInfo);
   }, []);
@@ -53,9 +65,14 @@ function StorageInfo() {
   );
 }
 
+/**
+ * Starts over like a first visit, after asking.
+ *
+ * @param {{ say: Say }} props
+ */
 function EraseEverything({ say }) {
   const [asking, setAsking] = useState(false);
-  const question = useRef(null);
+  const question = useRef(/** @type {any} */ (null));
   useEffect(() => {
     if (!asking) return;
     question.current.scrollIntoView({ block: 'end' });
@@ -96,6 +113,11 @@ function EraseEverything({ say }) {
   );
 }
 
+/**
+ * Switches, backups and starting over.
+ *
+ * @param {{ say: Say }} props
+ */
 export default function SettingsTab({ say }) {
   const { settings } = useSavedState();
   return (

@@ -14,9 +14,17 @@ import Button from '../ui/Button.jsx';
 import Field from '../ui/Field.jsx';
 import Sheet from '../ui/Sheet.jsx';
 
+/** @import { CaseDraft, CaseFile, Tape } from '../../data/schema.js' */
+/** @import { Say } from '../../hooks/useMessage.js' */
+
 const { LIMITS } = data;
 
-/** The form's text for a case that is already filed. */
+/**
+ * The form's text for a case that is already filed.
+ *
+ * @param {CaseFile} file
+ * @returns {Required<CaseDraft>}
+ */
 const toForm = (file) => ({
   date: forDateInput(new Date(file.ts)),
   peak: file.peak.toFixed(1),
@@ -25,7 +33,13 @@ const toForm = (file) => ({
   tapeId: file.tapeId,
 });
 
-/** The case the form describes. `editing` is the case being corrected, if any. */
+/**
+ * The case the form describes.
+ *
+ * @param {Required<CaseDraft>} form
+ * @param {CaseFile} [editing] the case being corrected, if any
+ * @returns {CaseFile}
+ */
 const toCase = (form, editing) => ({
   id: editing?.id ?? data.newId('case'),
   ts: new Date(form.date).getTime(),
@@ -38,7 +52,16 @@ const toCase = (form, editing) => ({
 
 const EMPTY = 'Write a spirit name or a note first.';
 
-/** The text in the case form and what filing it does. Returns { bind, submit, cancel, problem }. */
+/**
+ * The text in the case form and what filing it does.
+ *
+ * @param {object} options
+ * @param {number} options.peakMg
+ * @param {string} options.spirit
+ * @param {CaseFile} [options.editing] the case being corrected, if any
+ * @param {() => void} options.onDone
+ * @param {Say} options.say
+ */
 function useCaseForm({ peakMg, spirit, editing, onDone, say }) {
   // Only what the user typed is kept as a draft, so the date, peak and spirit are always up to date.
   const fresh = { date: forDateInput(new Date()), peak: peakMg.toFixed(1), spirit, notes: '', tapeId: '' };
@@ -49,9 +72,14 @@ function useCaseForm({ peakMg, spirit, editing, onDone, say }) {
   );
   const [problem, setProblem] = useState('');
   const form = { ...(editing ? toForm(editing) : fresh), ...edits };
+  /**
+   * Connects a field of the form to its input.
+   *
+   * @param {keyof CaseDraft} key
+   */
   const bind = (key) => ({
     value: form[key],
-    onChange: (event) => {
+    onChange: (/** @type {React.ChangeEvent<any>} */ event) => {
       setProblem('');
       setEdits({ ...edits, [key]: event.target.value });
     },
@@ -84,10 +112,15 @@ function useCaseForm({ peakMg, spirit, editing, onDone, say }) {
   return { bind, submit, cancel, problem };
 }
 
-/** Files a new case, or corrects `editing`, a case that is already filed. */
+/**
+ * Files a new case, or corrects one that is already filed.
+ *
+ * @param {{ tapes: Tape[] } & Parameters<typeof useCaseForm>[0]} props
+ */
 function CaseForm({ tapes, editing, ...rest }) {
   const { bind, submit, cancel, problem } = useCaseForm({ editing, ...rest });
-  const notes = useRef(null);
+  const notes = useRef(/** @type {any} */ (null));
+  /** @param {React.FormEvent} event */
   const onSubmit = (event) => {
     event.preventDefault();
     if (!submit()) notes.current.focus();
@@ -105,8 +138,8 @@ function CaseForm({ tapes, editing, ...rest }) {
           inputMode="decimal"
           required
           pattern="[0-9]{1,2}([.,][0-9])?"
-          onInvalid={(event) => event.target.setCustomValidity('Enter a number from 0 to 99.9')}
-          onInput={(event) => event.target.setCustomValidity('')}
+          onInvalid={(event) => event.currentTarget.setCustomValidity('Enter a number from 0 to 99.9')}
+          onInput={(event) => event.currentTarget.setCustomValidity('')}
           {...bind('peak')}
         />
         <Field label="Spirit name" maxLength={LIMITS.spiritChars} placeholder="unknown" {...bind('spirit')} />
@@ -141,6 +174,15 @@ function CaseForm({ tapes, editing, ...rest }) {
   );
 }
 
+/**
+ * One filed case.
+ *
+ * @param {object} props
+ * @param {CaseFile} props.file
+ * @param {Tape | undefined} props.evidence
+ * @param {() => void} props.onEdit
+ * @param {Say} props.say
+ */
 function CaseCard({ file, evidence, onEdit, say }) {
   const { playing, toggle } = useTapePlayer(say);
   const [armed, onDelete] = useArmed(() => {
@@ -176,16 +218,27 @@ function CaseCard({ file, evidence, onEdit, say }) {
 }
 
 /**
- * Write up investigations and read old ones. Editing is a page of its own in the browser's history, so Back returns to
- * the list: `editPage` says whether it is open, `onEdit` opens and `onEditDone` closes it.
+ * Write up investigations and read old ones. Editing is a page of its own in the browser's history, so Back
+ * returns to the list.
+ *
+ * @param {object} props
+ * @param {Tape[]} props.tapes
+ * @param {number} props.peakMg the present peak, for a new case
+ * @param {string} props.spirit the last name heard, for a new case
+ * @param {boolean} props.editPage whether the page for editing is open
+ * @param {() => void} props.onEdit opens it
+ * @param {() => void} props.onEditDone closes it
+ * @param {() => void} props.onClose
+ * @param {Say} props.say
  */
 export default function CaseFiles({ tapes, peakMg, spirit, editPage, onEdit, onEditDone, onClose, say }) {
   useSavedState(); // re-render when a case is added or removed
-  const [editingId, setEditingId] = useState(null);
+  const [editingId, setEditingId] = useState(/** @type {string | null} */ (null));
   const [suggested] = useState(spirit); // a name heard later must not change the form under the user's hands
   const cases = data.sortedCases();
   const editing = editPage ? cases.find((file) => file.id === editingId) : undefined;
 
+  /** @param {string} id */
   const edit = (id) => {
     setEditingId(id);
     onEdit();

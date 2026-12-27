@@ -1,4 +1,14 @@
-/** How to put the app on the home screen, per kind of device. */
+/**
+ * How to put the app on the home screen, per kind of device.
+ *
+ * @module
+ */
+
+/**
+ * The steps, by device.
+ *
+ * @type {Record<string, { label: string, steps: string[] }>}
+ */
 export const INSTALL_STEPS = {
   ios: {
     label: 'iPhone',

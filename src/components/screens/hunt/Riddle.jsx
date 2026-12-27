@@ -8,9 +8,16 @@ import Field from '../../ui/Field.jsx';
 
 const NO_REPLY = '';
 
-/** What the ghost says to a wrong guess, and the hint. Above the answer box: below it, the phone's keyboard hides them. */
+/**
+ * What the ghost says to a wrong guess, and the hint. Above the answer box: below it, the phone's keyboard hides them.
+ *
+ * @param {object} props
+ * @param {number} props.misses
+ * @param {string | null} props.reply shown instead of the usual taunt; '' for none
+ * @param {string} props.hint
+ */
 function Feedback({ misses, reply, hint }) {
-  const box = useRef(null);
+  const box = useRef(/** @type {any} */ (null));
   useEffect(() => {
     if (misses > 0) box.current.scrollIntoView({ block: 'nearest' });
   }, [misses]);
@@ -32,12 +39,17 @@ function Feedback({ misses, reply, hint }) {
   );
 }
 
-/** One riddle and the box to answer it in. */
+/**
+ * One riddle and the box to answer it in.
+ *
+ * @param {import('../Hunt.jsx').HuntPartProps} props
+ */
 export default function Riddle({ hunt, act }) {
   const [text, setText, forget] = useDraft(`riddle-${hunt.place}`, '');
-  const [reply, setReply] = useState(null); // instead of the usual taunt
-  const box = useRef(null);
+  const [reply, setReply] = useState(/** @type {string | null} */ (null)); // instead of the usual taunt
+  const box = useRef(/** @type {any} */ (null));
   const { riddle, hint, almost } = placeOf(hunt);
+  /** @param {React.FormEvent} event */
   const submit = (event) => {
     event.preventDefault();
     if (!text.trim()) return;

@@ -4,6 +4,8 @@
  * SAFETY: flashing more than 3 times a second can trigger seizures in people with photosensitive
  * epilepsy. FLASH_HALF_PERIOD_MS keeps us at 2.5 flashes a second. Do not lower it below 170.
  * tests/unit/director.test.js guards this. Screen and camera light share one clock so they never add up.
+ *
+ * @module
  */
 import { ensureAudio } from '../audio/context.js';
 import { startBuzzer, stopBuzzer, setRumble } from '../audio/drones.js';
@@ -17,10 +19,19 @@ import { setHaunt } from './emf.js';
 import { twitch } from './sensors.js';
 import { randomIn } from '../random.js';
 
+/**
+ * @typedef {object} HauntState
+ * What the haunting looks like at one moment.
+ * @property {number} stage one of STAGE
+ * @property {boolean} flash whether the screen is lit up right now
+ */
+
+/** The stages, in order. */
 export const STAGE = { none: 0, infestation: 1, oppression: 2, manifestation: 3 };
 
 /** When each stage starts, in ms after arming. */
 export const TIMELINE = { oppressionMs: 3500, whisperMs: 4200, manifestationMs: 7000, endMs: 10000 };
+/** Time between switching the flash on and off. See SAFETY above before changing it. */
 export const FLASH_HALF_PERIOD_MS = 200;
 
 const TICK_MS = 50;
@@ -44,45 +55,80 @@ const OPPRESSION = {
 };
 const MANIFESTATION = { fieldMg: [8, 24], riseMs: 600, coldF: 14, jitterMg: 4.4, rumble: 1 };
 
+/** @type {HauntState} */
 const IDLE_STATE = { stage: STAGE.none, flash: false };
+/** @type {HauntState} */
 let state = IDLE_STATE;
 let startedAt = 0;
-let ticker = null;
-let strobe = null;
+/** @type {ReturnType<typeof setInterval> | undefined} */
+let ticker;
+/** @type {ReturnType<typeof setInterval> | undefined} */
+let strobe;
 let nextTwitchMs = 0;
 let whispered = false;
 let flashingAllowed = true;
 let cameraLightAllowed = false;
 
+/** @type {Set<(state: HauntState) => void>} */
 const listeners = new Set();
-/** `listener` receives { stage, flash } whenever either changes. */
+/**
+ * Calls `listener` whenever the stage or the flash changes.
+ *
+ * @param {(state: HauntState) => void} listener
+ * @returns {() => void} stops listening
+ */
 export function subscribe(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+/**
+ * Changes the state and tells the listeners.
+ *
+ * @param {Partial<HauntState>} change
+ */
 function setState(change) {
   state = { ...state, ...change };
   listeners.forEach((listener) => listener(state));
 }
 
-/** The value `progress` (0 to 1) of the way through a range. */
+/**
+ * The value `progress` (0 to 1) of the way through a range.
+ *
+ * @param {number[]} range [from, to]
+ * @param {number} progress
+ * @returns {number}
+ */
 const along = ([from, to], progress) => from + (to - from) * Math.min(1, progress);
 
-export const isActive = () => ticker !== null;
-/** Turns the Stage 3 strobe on or off for people who must avoid flashing lights. Off works at once. */
+/**
+ * Whether a haunting is under way.
+ *
+ * @returns {boolean}
+ */
+export const isActive = () => ticker !== undefined;
+/**
+ * Turns the Stage 3 strobe on or off for people who must avoid flashing lights. Off works at once.
+ *
+ * @param {boolean} allowed
+ */
 export function setFlashingAllowed(allowed) {
   flashingAllowed = allowed;
   if (!allowed) stopStrobe();
 }
 
-/** Adds the camera light to the strobe. The user switches this on, because it makes the browser ask for the camera. */
+/**
+ * Adds the camera light to the strobe. The user switches this on, because it makes the browser ask for the camera.
+ *
+ * @param {boolean} allowed
+ */
 export const setCameraLightAllowed = (allowed) => {
   cameraLightAllowed = allowed;
 };
 
+/** Ends the flashing and switches the camera off. */
 function stopStrobe() {
   clearInterval(strobe);
-  strobe = null;
+  strobe = undefined;
   torchRelease();
   if (state.flash) setState({ flash: false });
 }
@@ -102,7 +148,7 @@ export function arm() {
 /** Ends the haunting, at any stage, and puts everything back to normal. */
 export function disarm() {
   clearInterval(ticker);
-  ticker = null;
+  ticker = undefined;
   stopStrobe();
   setRumble(0);
   stopBuzzer();
@@ -112,12 +158,19 @@ export function disarm() {
   setState(IDLE_STATE);
 }
 
+/**
+ * The stage that belongs to a moment.
+ *
+ * @param {number} elapsedMs since arming
+ * @returns {number} one of STAGE
+ */
 function stageAt(elapsedMs) {
   if (elapsedMs < TIMELINE.oppressionMs) return STAGE.infestation;
   if (elapsedMs < TIMELINE.manifestationMs) return STAGE.oppression;
   return STAGE.manifestation;
 }
 
+/** Runs every TICK_MS while haunting: moves to the next stage in time and plays the present one. */
 function tick() {
   const elapsedMs = Date.now() - startedAt;
   if (elapsedMs >= TIMELINE.endMs) {
@@ -134,7 +187,11 @@ function tick() {
   else manifest(elapsedMs);
 }
 
-/** Stage 1: static ticks and small needle twitches. */
+/**
+ * Stage 1: static ticks and small needle twitches.
+ *
+ * @param {number} elapsedMs since arming
+ */
 function infest(elapsedMs) {
   setHaunt({ jitterMg: INFESTATION.jitterMg });
   if (elapsedMs < nextTwitchMs) return;
@@ -144,7 +201,11 @@ function infest(elapsedMs) {
   if (Math.random() < INFESTATION.clickChance) click(INFESTATION.clickVolume);
 }
 
-/** Stage 2: a growing drone, a rising field and one whispered word. */
+/**
+ * Stage 2: a growing drone, a rising field and one whispered word.
+ *
+ * @param {number} elapsedMs since arming
+ */
 function oppress(elapsedMs) {
   const progress = (elapsedMs - TIMELINE.oppressionMs) / (TIMELINE.manifestationMs - TIMELINE.oppressionMs);
   setRumble(along(OPPRESSION.rumble, progress));
@@ -160,7 +221,11 @@ function oppress(elapsedMs) {
   if (Math.random() < OPPRESSION.tickChance) staticTick(OPPRESSION.tickVolume);
 }
 
-/** Stage 3: the needle slams into the red. */
+/**
+ * Stage 3: the needle slams into the red.
+ *
+ * @param {number} elapsedMs since arming
+ */
 function manifest(elapsedMs) {
   const progress = (elapsedMs - TIMELINE.manifestationMs) / MANIFESTATION.riseMs;
   setHaunt({
@@ -170,6 +235,7 @@ function manifest(elapsedMs) {
   });
 }
 
+/** Starts what stage 3 does once: rumble, buzzer, vibration and, where allowed, the strobe. */
 async function beginManifestation() {
   setRumble(MANIFESTATION.rumble);
   startBuzzer();

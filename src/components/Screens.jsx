@@ -15,20 +15,40 @@ import TapeLibrary from './screens/TapeLibrary.jsx';
 import Tour from './screens/Tour.jsx';
 import WhatsNew from './screens/WhatsNew.jsx';
 
+/**
+ * @typedef {object} ScreenInfo
+ * What the screens must know from outside.
+ * @property {string} updatedFrom the version used before this one, or '' to show the notes of all versions
+ * @property {string | null} helpTopic the control tapped in help mode
+ * @property {string} recorderProblem why the last recording failed
+ */
+
 const EVERY_VERSION = ''; // entriesSince('') lists all releases
 
 /**
- * The screen that is open over the unit, if any. To add one, add a line to `screens`: its name is what open() takes.
- *  - `nav` comes from useLayer(), `instrument` from useInstrument(), `install` from useInstall()
- *  - `lastName` is the last name the Spirit Box said
- *  - `info` is what the screens must know from outside: { updatedFrom, helpTopic, recorderProblem }; tell() changes it
+ * The screen that is open over the unit, if any. To add one, add a line to `screens`: its name is what open()
+ * takes.
+ *
+ * @param {object} props
+ * @param {import('../hooks/useLayer.js').Nav} props.nav
+ * @param {(() => void) | null} props.install null where the browser has no install button
+ * @param {import('../hooks/useInstrument.js').Instrument} props.instrument
+ * @param {import('../data/schema.js').Tape[]} props.tapes
+ * @param {string} props.lastName the last name the Spirit Box said
+ * @param {ScreenInfo} props.info
+ * @param {(news: Partial<ScreenInfo>) => void} props.tell changes `info`
+ * @param {import('../hooks/useMessage.js').Say} props.say
  */
 export default function Screens({ nav, install, instrument, tapes, lastName, info, tell, say }) {
   const { layer, step, open, nextStep, back, close, closeAll } = nav;
   const { settings } = useSavedState();
   const [tourSteps, setTourSteps] = useState(TOUR_STEPS);
 
-  /** Opens a screen from the menu, with its full content rather than what is left from launch. */
+  /**
+   * Opens a screen from the menu, with its full content rather than what is left from launch.
+   *
+   * @param {string} name
+   */
   const openFromMenu = (name) => {
     tell({ helpTopic: null, updatedFrom: EVERY_VERSION });
     setTourSteps(TOUR_STEPS);
@@ -39,11 +59,17 @@ export default function Screens({ nav, install, instrument, tapes, lastName, inf
     if (settings.tourDone) close();
     else open('tour');
   };
+  /**
+   * Walks through the controls that a new version added.
+   *
+   * @param {import('../content/tour.js').TourStep[]} steps
+   */
   const showNewControls = (steps) => {
     setTourSteps(steps);
     open('tour');
   };
 
+  /** @type {Record<string, () => React.ReactNode>} */
   const screens = {
     cases: () => (
       <CaseFiles

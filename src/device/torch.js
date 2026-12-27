@@ -1,12 +1,23 @@
 /**
  * The camera flashlight. Only Android browsers can switch it; elsewhere asking for the camera would
  * show a permission prompt for nothing, so we do not ask.
+ *
+ * @module
  */
 import { isAndroid } from './platform.js';
 
+/**
+ * The camera, while it is on.
+ *
+ * @type {MediaStreamTrack | null}
+ */
 let track = null;
 
-/** Turns the camera on so the light can be used. Resolves false when there is no usable light. */
+/**
+ * Turns the camera on so the light can be used.
+ *
+ * @returns {Promise<boolean>} false when there is no usable light
+ */
 export async function torchInit() {
   if (track) return true;
   if (!isAndroid() || !navigator.mediaDevices) return false;
@@ -23,6 +34,11 @@ export async function torchInit() {
   return false;
 }
 
+/**
+ * Switches the light on or off. Needs torchInit() first.
+ *
+ * @param {boolean} on
+ */
 export async function torchSet(on) {
   try {
     await track?.applyConstraints({ advanced: [{ torch: on }] });

@@ -6,14 +6,19 @@ import { exportBackup } from '../exportBackup.js';
 import { count } from '../format.js';
 import Button from '../ui/Button.jsx';
 
-/** Save, restore and undo for the backup file. */
+/**
+ * Save, restore and undo for the backup file.
+ *
+ * @param {{ say: import('../../hooks/useMessage.js').Say }} props
+ */
 export default function BackupButtons({ say }) {
-  const picker = useRef(null);
+  const picker = useRef(/** @type {any} */ (null));
   const hasSomethingToLose = useTapes().length > 0 || getState().cases.length > 0;
   const pickFile = () => picker.current.click();
   const [armed, askThenPick] = useArmed(pickFile);
+  /** @param {React.ChangeEvent<HTMLInputElement>} event */
   const onFile = async (event) => {
-    const [file] = event.target.files;
+    const file = event.target.files?.[0];
     event.target.value = ''; // lets the same file be picked again
     if (!file) return;
     try {

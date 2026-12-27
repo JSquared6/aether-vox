@@ -5,10 +5,15 @@ import Button from './Button.jsx';
 
 /**
  * A drawer that slides up over the unit. Closes with ✕, the dark area behind it, Escape or Back.
- * `tall`: always full height, so that tabs stay where they are when their content changes.
+ *
+ * @param {object} props
+ * @param {string} props.title
+ * @param {boolean} [props.tall] always full height, so that tabs stay where they are when their content changes
+ * @param {() => void} props.onClose
+ * @param {React.ReactNode} props.children
  */
 export default function Sheet({ title, tall = false, onClose, children }) {
-  const panel = useRef(null);
+  const panel = useRef(/** @type {any} */ (null));
   useDialog(panel, onClose);
   const close = () => {
     clunk(CLUNK.key);

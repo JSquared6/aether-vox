@@ -18,13 +18,13 @@ and "Interview questions".
 > instead of played from files; and updates that wait politely until the user says yes. It is covered by unit tests and
 > by tests that use the app in a real browser, and every push to main is tested and published automatically.
 
-|                              |                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| Built with                   | React 19, Vite 8, Tailwind CSS 3, Workbox, plain JavaScript                                      |
-| Libraries that ship to users | React, a small QR code generator, and Workbox for offline support                                |
-| Size                         | about 8,200 lines of code and styles in about 100 small files; about 120 KB of compressed script |
-| Tests                        | Vitest and fast-check for units, Playwright for a real Chrome                                    |
-| Hosting                      | GitHub Pages, published by GitHub Actions                                                        |
+|                              |                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Built with                   | React 19, Vite 8, Tailwind CSS 3, Workbox, plain JavaScript                                                 |
+| Libraries that ship to users | React, a small QR code generator, and Workbox for offline support                                           |
+| Size                         | about 11,000 lines of code, styles and comments in about 100 small files; about 120 KB of compressed script |
+| Tests                        | Vitest and fast-check for units, Playwright for a real Chrome                                               |
+| Hosting                      | GitHub Pages, published by GitHub Actions                                                                   |
 
 ## What it does
 
@@ -73,10 +73,10 @@ result straight to the page, skipping React, because re-rendering that often wou
 
 **Rules apart from story.** The Hunt is a small state machine: a function takes the hunt and an action and returns the next
 hunt. It knows nothing about screens, so a test can play 3,000 whole games in a second. The riddles and choices are plain
-data that anyone can edit. → [src/hunt/engine.js](src/hunt/engine.js), [src/content/hunt/](src/content/hunt/)
+data that anyone can edit. → [src/hunt/engine.js](src/hunt/engine.js), [src/content/hunt/encounters.js](src/content/hunt/encounters.js)
 
 **Ask the device, then cope.** Sensors, vibration, the camera light and install prompts differ between phones. Each one is
-checked for, and the app carries on without it. → [src/device/](src/device/)
+checked for, and the app carries on without it. → [src/device/platform.js](src/device/platform.js)
 
 ## Six decisions worth talking about
 
@@ -115,7 +115,7 @@ Then test it on real phones. Desktop Chrome can imitate a screen size, but not a
 
 - **Where do I start reading?** [src/App.jsx](src/App.jsx), then [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the folder map.
 - **How do I change something?** [docs/HOW-TO.md](docs/HOW-TO.md) has recipes, the release steps and how to undo a release.
-- **How do I know I broke nothing?** `npm run verify` runs the linter, unit tests, build checks and browser tests.
+- **How do I know I broke nothing?** `npm run verify` runs the linter, the type check, unit tests, the code reference build, build checks and browser tests.
 - **Why JavaScript and not TypeScript?** To keep the entry bar low. Checks at the edges (`hydrate()`) and tests cover part
   of what types would. For a larger team, TypeScript would be the first thing to add.
 - **What must never change?** The storage names in [src/data/database.js](src/data/database.js). Renaming them would strand

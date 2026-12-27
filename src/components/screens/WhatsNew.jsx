@@ -1,7 +1,14 @@
 import Button from '../ui/Button.jsx';
 import Sheet from '../ui/Sheet.jsx';
 
-/** Release notes, shown once after an update. `releases` comes from content/changelog.js. */
+/**
+ * Release notes, shown once after an update.
+ *
+ * @param {object} props
+ * @param {import('../../content/changelog.js').Release[]} props.releases
+ * @param {() => void} props.onClose
+ * @param {(steps: import('../../content/tour.js').TourStep[]) => void} props.onShowMe
+ */
 export default function WhatsNew({ releases, onClose, onShowMe }) {
   const newSteps = releases.flatMap((release) => release.tour ?? []);
   return (

@@ -1,4 +1,9 @@
-/** Whole-data operations: backup file, restore, undo, and "erase everything". */
+/**
+ * Whole-data operations: backup file, restore, undo, and "erase everything".
+ *
+ * @module
+ */
+/** @import { AppState, Tape } from './schema.js' */
 import * as db from './database.js';
 import * as schema from './schema.js';
 import * as store from './store.js';
@@ -12,8 +17,18 @@ const REMIND_AFTER_CASES = 5;
 const MAX_FILE_CHARS = 20 * 1024 * 1024;
 const BASE64_CHUNK_BYTES = 0x8000; // String.fromCharCode fails on much longer argument lists
 
-let beforeImport = null; // { state, tapes } while an import can still be undone
+/**
+ * What was there before the last import, while it can still be undone.
+ *
+ * @type {{ state: AppState, tapes: Tape[] } | null}
+ */
+let beforeImport = null;
 
+/**
+ * Whether it is time to remind the user of a backup: after some new cases, or a month.
+ *
+ * @returns {boolean}
+ */
 export function backupDue() {
   const { cases, casesSinceBackup, lastBackup } = store.getState();
   if (cases.length === 0) return false;
@@ -22,12 +37,19 @@ export function backupDue() {
   );
 }
 
+/** Starts the reminder's count again. Call after a backup was saved. */
 export const markBackedUp = () =>
   store.update((s) => {
     s.lastBackup = Date.now();
     s.casesSinceBackup = 0;
   });
 
+/**
+ * Turns raw audio into text, so that it fits in a JSON file.
+ *
+ * @param {ArrayBuffer} buffer
+ * @returns {string}
+ */
 function toBase64(buffer) {
   const bytes = new Uint8Array(buffer);
   let binary = '';
@@ -37,18 +59,26 @@ function toBase64(buffer) {
   return btoa(binary);
 }
 
+/**
+ * The reverse of toBase64().
+ *
+ * @param {unknown} text
+ * @returns {ArrayBuffer | null} null when the text is damaged; hydrateTape() then drops the tape
+ */
 function fromBase64(text) {
   try {
-    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0)).buffer;
+    return Uint8Array.from(atob(String(text)), (char) => char.charCodeAt(0)).buffer;
   } catch {
-    return null; // damaged audio: hydrateTape() then drops this tape
+    return null;
   }
 }
 
 /**
- * The backup file's text. It works even when storage is full. Throws when any saved data cannot be read.
- * A new saved field must be added here and in importBackup() to be part of backups. Settings are left out on
- * purpose: they belong to the phone.
+ * The backup file's text. It works even when storage is full. A new saved field must be added here and in
+ * importBackup() to be part of backups. Settings are left out on purpose: they belong to the phone.
+ *
+ * @returns {Promise<string>}
+ * @throws {Error} when any saved data cannot be read
  */
 export async function buildBackup() {
   if (store.getStatus().level === 'unreadable') throw new Error('SAVED DATA COULD NOT BE READ');
@@ -63,7 +93,13 @@ export async function buildBackup() {
   });
 }
 
-/** Checks a backup file. Throws an Error whose message can be shown to the user. */
+/**
+ * Checks a backup file.
+ *
+ * @param {string} text
+ * @returns {{ record: AppState, tapes: Tape[] }}
+ * @throws {Error} with a message that can be shown to the user
+ */
 function readBackup(text) {
   if (text.length > MAX_FILE_CHARS) throw new Error('FILE TOO LARGE');
   let file;
@@ -80,15 +116,23 @@ function readBackup(text) {
   if (!schema.isObject(file.data) || !Array.isArray(file.data.cases))
     throw new Error('BACKUP HAS NO CASE DATA');
 
+  /** @type {any} not checked yet */
   const data = schema.migrate({ ...file.data, schemaVersion: file.schemaVersion });
   const rawTapes = Array.isArray(data.tapes) ? data.tapes.slice(0, schema.LIMITS.tapes) : [];
-  return {
-    record: schema.hydrate(data),
-    tapes: rawTapes.map((t) => schema.hydrateTape({ ...t, data: fromBase64(t?.audio) })).filter(Boolean),
-  };
+  /** @type {Tape[]} */
+  const tapes = rawTapes
+    .map((/** @type {any} */ t) => schema.hydrateTape({ ...t, data: fromBase64(t?.audio) }))
+    .filter(Boolean);
+  return { record: schema.hydrate(data), tapes };
 }
 
-/** Puts record and tapes in place and saves them. Resolves false when they could not be saved. */
+/**
+ * Puts record and tapes in place and saves them.
+ *
+ * @param {AppState} record
+ * @param {Tape[]} tapes
+ * @returns {Promise<boolean>} false when they could not be saved
+ */
 async function apply(record, tapes) {
   store.replaceState({ ...record, _saved: Date.now() });
   const tapesSaved = await replaceTapes(tapes).then(
@@ -99,7 +143,13 @@ async function apply(record, tapes) {
   return tapesSaved && store.getStatus().level !== 'failed';
 }
 
-/** Replaces the case files, script and tapes with a backup's. If anything fails, nothing changes. */
+/**
+ * Replaces the case files, script and tapes with a backup's. If anything fails, nothing changes.
+ *
+ * @param {string} text the backup file
+ * @returns {Promise<number>} how many cases it held
+ * @throws {Error} with a message that can be shown to the user
+ */
 export async function importBackup(text) {
   const { record, tapes } = readBackup(text);
   const current = store.getState();
@@ -121,9 +171,19 @@ export async function importBackup(text) {
   return record.cases.length;
 }
 
+/**
+ * Whether undoImport() has something to bring back.
+ *
+ * @returns {boolean}
+ */
 export const canUndoImport = () => beforeImport !== null;
 
-/** Brings back what was there before the last import. Throws, and can be tried again, when it cannot be saved. */
+/**
+ * Brings back what was there before the last import.
+ *
+ * @returns {Promise<void>}
+ * @throws {Error} when it cannot be saved; it can be tried again
+ */
 export async function undoImport() {
   if (!beforeImport) return;
   const { state, tapes } = beforeImport;
@@ -131,7 +191,12 @@ export async function undoImport() {
   beforeImport = null;
 }
 
-/** Permanently deletes everything this app saved on the device. The app itself stays installed. Throws when it fails. */
+/**
+ * Permanently deletes everything this app saved on the device. The app itself stays installed.
+ *
+ * @returns {Promise<void>}
+ * @throws {Error} when something could not be deleted
+ */
 export async function eraseAll() {
   store.cancelPendingSave();
   await store.settled();

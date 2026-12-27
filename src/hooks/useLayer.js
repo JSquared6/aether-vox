@@ -1,5 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/**
+ * @typedef {object} LayerEntry
+ * One entry in the browser's history.
+ * @property {string | null} layer null for the unit itself
+ * @property {number} step which page of the layer, from 0
+ * @property {number} [depth] how many entries it is above the unit
+ */
+/**
+ * @typedef {object} Nav
+ * What is open, and the ways to move about.
+ * @property {string | null} layer the open layer, or null for the unit
+ * @property {number} step its page, from 0
+ * @property {(layer: string) => void} open opens a layer on top of what is there
+ * @property {() => void} nextStep goes on to the open layer's next page
+ * @property {(layer: string) => void} start shows a layer at launch in place of the unit
+ * @property {() => void} back goes one entry back, like the Back button
+ * @property {() => void} close leaves this layer, whatever page it is on
+ * @property {(next?: string | null) => void} closeAll goes straight to the unit, and then on to `next`, if given
+ */
+
+/**
+ * No layer: the unit itself.
+ *
+ * @type {LayerEntry}
+ */
 const UNIT = { layer: null, step: 0 };
 
 /**
@@ -8,12 +33,16 @@ const UNIT = { layer: null, step: 0 };
  * whatever was there before: Menu > Walk-through > Back shows the Menu again. Layers with several pages, like the
  * walkthrough, get an entry per page: `step` counts them from 0.
  * Each entry holds { layer, step, depth }, where depth is its distance from the unit.
+ *
+ * @returns {Nav}
  */
 export function useLayer() {
   const [current, setCurrent] = useState(UNIT);
+  /** @type {React.RefObject<{ next: string | null } | null>} */
   const goingTo = useRef(null); // while closeAll() is under way: { next }
 
-  const push = useCallback((layer, step) => {
+  /** Opens a page as a new entry in the browser's history. */
+  const push = useCallback((/** @type {string} */ layer, /** @type {number} */ step) => {
     const entry = { layer, step, depth: (history.state?.depth ?? 0) + 1 };
     history.pushState(entry, '', `#${layer}`);
     setCurrent(entry);
@@ -33,18 +62,22 @@ export function useLayer() {
     return () => window.removeEventListener('popstate', onBack);
   }, [push]);
 
-  const open = useCallback((layer) => push(layer, 0), [push]);
+  /** Opens a layer on top of what is there. */
+  const open = useCallback((/** @type {string} */ layer) => push(layer, 0), [push]);
 
   /** On to the next page of the open layer. */
-  const nextStep = () => push(current.layer, current.step + 1);
+  const nextStep = () => {
+    if (current.layer) push(current.layer, current.step + 1);
+  };
 
   /** Shows a layer at launch in place of the unit: Back leaves the site as usual, and later pages return to it. */
-  const start = useCallback((layer) => {
+  const start = useCallback((/** @type {string} */ layer) => {
     const entry = { layer, step: 0, depth: 0 };
     history.replaceState(entry, '');
     setCurrent(entry);
   }, []);
 
+  /** Back to the unit without going through the history, for a layer shown at launch. */
   const showUnit = useCallback(() => {
     history.replaceState(null, '');
     setCurrent(UNIT);
@@ -64,7 +97,7 @@ export function useLayer() {
 
   /** Straight back to the unit, however many layers are open, and then on to the layer `next`, if given. */
   const closeAll = useCallback(
-    (next = null) => {
+    (/** @type {string | null} */ next = null) => {
       if (history.state?.depth) {
         goingTo.current = { next };
         history.go(-history.state.depth);

@@ -4,13 +4,27 @@
  * To add a place, copy an entry. `answers` are the words that count; small typing mistakes are forgiven.
  * SAFETY: only places a young teen can reach alone, indoors, standing on the floor. Never ask anyone to open, switch
  * on or climb anything risky. For the cooker the riddle says not to touch it.
- *   zone     a key of ZONES; the two trails offered at a fork are always in different zones
- *   arrival  what happens when they get there
- *   inside   optional: the id of a place whose answers may also turn up in this one's, as 'bed' in 'under bed'
- *   almost   optional { answers, reply }: a kinder reply to a guess that is nearly right
+ *
+ * @module
  */
 
-/** What the player sees at a fork. It must not give away the answer. */
+/**
+ * @typedef {object} Place
+ * Somewhere in the home that a riddle is about.
+ * @property {string} id
+ * @property {string} zone a key of ZONES; the two trails offered at a fork are always in different zones
+ * @property {string[]} answers the words that count
+ * @property {string} riddle
+ * @property {string} hint
+ * @property {string} arrival what happens when the player gets there
+ * @property {string} [inside] the id of a place whose answers may also turn up in this one's, as "bed" in "under bed"
+ * @property {{ answers: string[], reply: string }} [almost] a kinder reply to a guess that is nearly right
+ */
+/**
+ * What the player sees at a fork. It must not give away the answer.
+ *
+ * @type {Record<string, string[]>}
+ */
 export const ZONES = {
   kitchen: ['Follow the smell of something burnt, long ago', 'Follow the clink of cups nobody is holding'],
   bedroom: ['Follow the sound of slow breathing', 'Follow the creak of somebody turning over'],
@@ -22,6 +36,11 @@ export const ZONES = {
   washroom: ['Follow the slow drip, drip, drip', 'Follow the damp smell of old stone'],
 };
 
+/**
+ * Every place a riddle can be about.
+ *
+ * @type {Place[]}
+ */
 export const PLACES = [
   {
     id: 'fridge',

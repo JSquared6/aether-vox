@@ -4,10 +4,16 @@ import { useOnLeave } from '../../../hooks/useOnLeave.js';
 import Button from '../../ui/Button.jsx';
 import Field from '../../ui/Field.jsx';
 
+/**
+ * The investigator's name.
+ *
+ * @param {{ say: import('../../../hooks/useMessage.js').Say }} props
+ */
 export default function ProfileTab({ say }) {
   const [text, setText] = useState(getState().profile.name);
   const [saved, setSaved] = useState(false);
   useOnLeave(() => setName(text)); // Back keeps the name too
+  /** @param {React.FormEvent} event */
   const submit = (event) => {
     event.preventDefault();
     setName(text);

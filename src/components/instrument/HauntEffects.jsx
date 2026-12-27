@@ -1,6 +1,10 @@
 import { STAGE } from '../../instrument/director.js';
 
-/** Stage 3's red edges and flashes, over everything. The timing comes from instrument/director.js. */
+/**
+ * Stage 3's red edges and flashes, over everything. The timing comes from instrument/director.js.
+ *
+ * @param {{ haunt: import('../../instrument/director.js').HauntState }} props
+ */
 export default function HauntEffects({ haunt }) {
   return (
     <>

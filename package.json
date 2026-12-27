@@ -12,8 +12,10 @@
     "check": "npm run build && node scripts/check-dist.mjs",
     "test:e2e": "npm run build && node tests/e2e/run.mjs",
     "lint": "eslint . && prettier --check .",
+    "types": "tsc -p .",
+    "docs": "typedoc",
     "format": "prettier --write .",
-    "verify": "npm run lint && npm test && npm run check && node tests/e2e/run.mjs"
+    "verify": "npm run lint && npm run types && npm run docs && npm test && npm run check && node tests/e2e/run.mjs"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",
@@ -22,9 +24,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "autoprefixer": "^10.7.1",
     "eslint": "^9.39.5",
+    "eslint-plugin-jsdoc": "^65.10.4",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.9",
@@ -36,6 +41,8 @@
     "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "tailwindcss": "^3.4.19",
+    "typedoc": "^0.28.20",
+    "typescript": "6.0",
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",

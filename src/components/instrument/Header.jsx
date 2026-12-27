@@ -4,6 +4,8 @@ import { useDoubleTap, useLongPress } from '../../hooks/useGestures.js';
  * The brass nameplate and corner screws, which hide the two secrets:
  *  - hold the nameplate: opens the Séance Script
  *  - double-tap the top-right screw: starts (or stops) the haunting
+ *
+ * @param {{ onPlateHeld: () => void, onScrewTapped: () => void }} props
  */
 export default function Header({ onPlateHeld, onScrewTapped }) {
   const plateGestures = useLongPress(onPlateHeld);

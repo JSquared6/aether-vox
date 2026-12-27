@@ -24,21 +24,53 @@ const RED_INK = '#7a0f08';
 const READOUT_EVERY_MS = 90; // faster than this the digits are unreadable
 const READOUT_DIGITS = 4; // "03.2"
 
+/**
+ * Which way the needle points for a reading.
+ *
+ * @param {number} mg
+ * @returns {number} degrees from straight up
+ */
 const angleOf = (mg) => (mg / GAUGE_MAX_MG) * 2 * DIAL.sweepDeg - DIAL.sweepDeg;
+/**
+ * The colour of the scale at a reading: red in the red zone.
+ *
+ * @param {number} mg
+ * @returns {string}
+ */
 const inkFor = (mg) => (mg >= RED_ZONE_MG ? RED_INK : INK);
 
-/** The point at `radius` along the direction the needle takes for `mg`. */
+/**
+ * The point at `radius` along the direction the needle takes for `mg`.
+ *
+ * @param {number} mg
+ * @param {number} radius
+ * @returns {{ x: number, y: number }}
+ */
 function pointAt(mg, radius) {
   const radians = (angleOf(mg) * Math.PI) / 180;
   return { x: DIAL.x + radius * Math.sin(radians), y: DIAL.y - radius * Math.cos(radians) };
 }
 
+/**
+ * An SVG path along the dial, from one reading to another.
+ *
+ * @param {number} fromMg
+ * @param {number} toMg
+ * @param {number} radius
+ * @returns {string}
+ */
 function arc(fromMg, toMg, radius) {
   const start = pointAt(fromMg, radius);
   const end = pointAt(toMg, radius);
   return `M${start.x} ${start.y} A${radius} ${radius} 0 0 1 ${end.x} ${end.y}`;
 }
 
+/**
+ * How long and thick a tick on the scale is.
+ *
+ * @param {number} mg
+ * @returns {{ inner: number, width: number }}
+ */
 function tickStyle(mg) {
   if (mg % MAJOR_EVERY_MG === 0) return TICK.major;
   return Number.isInteger(mg) ? TICK.whole : TICK.half;
@@ -47,6 +79,7 @@ function tickStyle(mg) {
 const TICKS = Array.from({ length: GAUGE_MAX_MG * 2 + 1 }, (_, i) => i / 2);
 const NUMBERS = TICKS.filter((mg) => mg % MAJOR_EVERY_MG === 0);
 
+/** The printed part of the dial. */
 function Scale() {
   return (
     <>
@@ -80,13 +113,20 @@ function Scale() {
   );
 }
 
-/** The backlit analog meter with its digital readout. It updates the page directly, 60 times a second. `word`: see SpiritWord. */
+/**
+ * The backlit analog meter with its digital readout. It updates the page directly, 60 times a second.
+ *
+ * @param {object} props
+ * @param {boolean} props.live lit up and working
+ * @param {boolean} props.haunted glows red
+ * @param {string | null} props.word see SpiritWord
+ */
 export default function Meter({ live, haunted, word }) {
-  const needle = useRef(null);
-  const field = useRef(null);
-  const peak = useRef(null);
-  const temperature = useRef(null);
-  const source = useRef(null);
+  const needle = useRef(/** @type {any} */ (null));
+  const field = useRef(/** @type {any} */ (null));
+  const peak = useRef(/** @type {any} */ (null));
+  const temperature = useRef(/** @type {any} */ (null));
+  const source = useRef(/** @type {any} */ (null));
 
   useEffect(() => {
     let lastReadout = 0;

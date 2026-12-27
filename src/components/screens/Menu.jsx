@@ -13,7 +13,14 @@ const TABS = [
   { id: 'settings', label: 'SETTINGS' },
 ];
 
-/** `onOpen(layer)` opens another screen on top of the menu. */
+/**
+ * The four menu tabs.
+ *
+ * @param {object} props
+ * @param {() => void} props.onClose
+ * @param {(layer: string) => void} props.onOpen opens another screen on top of the menu
+ * @param {import('../../hooks/useMessage.js').Say} props.say
+ */
 export default function Menu({ onClose, onOpen, say }) {
   const [tab, setTab] = useDraft('menu-tab', TABS[0].id); // Back returns to the same tab
   return (

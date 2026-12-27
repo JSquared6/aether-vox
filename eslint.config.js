@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import jsdoc from 'eslint-plugin-jsdoc';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
@@ -41,7 +42,7 @@ const folderRules = Object.entries(FORBIDDEN).map(([folder, forbidden]) => ({
 }));
 
 export default [
-  { ignores: ['dist', 'node_modules'] },
+  { ignores: ['dist', 'node_modules', 'api-docs', 'src/browser.d.ts'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx,mjs}'],
@@ -72,6 +73,31 @@ export default [
         },
       ],
       complexity: ['error', 12],
+    },
+  },
+  {
+    // Every function at the top level of a file says what it does, and its tags match its code.
+    // The types themselves are checked by `npm run types`.
+    files: ['src/**/*.{js,jsx}'],
+    plugins: { jsdoc },
+    settings: { jsdoc: { mode: 'typescript' } },
+    rules: {
+      'jsdoc/require-jsdoc': [
+        'error',
+        {
+          require: { FunctionDeclaration: true },
+          contexts: [
+            'Program > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression',
+            'Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression',
+          ],
+        },
+      ],
+      'jsdoc/require-description': ['error', { contexts: ['FunctionDeclaration'] }],
+      'jsdoc/check-param-names': ['error', { checkDestructured: false }],
+      'jsdoc/check-tag-names': 'error',
+      'jsdoc/require-param': ['error', { checkDestructured: false }],
+      'jsdoc/require-param-type': 'error',
+      'jsdoc/require-returns-type': 'error',
     },
   },
   ...folderRules,

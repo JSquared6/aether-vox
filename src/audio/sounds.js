@@ -1,4 +1,9 @@
-/** Short one-shot sounds, all synthesized. Frequencies in Hz, times in seconds, volumes 0 to 1. */
+/**
+ * Short one-shot sounds, all synthesized. Frequencies in Hz, times in seconds, volumes 0 to 1.
+ *
+ * @module
+ */
+/** @import { AudioParts } from './context.js' */
 import { liveAudio } from './context.js';
 import { randomIn } from '../random.js';
 
@@ -30,7 +35,13 @@ const RATCHET = { clicks: 4, gapMs: 45, volume: 0.25 };
 const SWEEP = { fromHz: 400, toHz: [3000, 5000], q: 2.5, attack: 0.05 };
 const STATIC_TICK = { aboveHz: [800, 2500], attack: 0.004, length: [0.05, 0.18] };
 
-/** A gain node that rises fast and fades out, so notes never end with a pop. */
+/**
+ * A gain node that rises fast and fades out, so notes never end with a pop.
+ *
+ * @param {AudioParts} audio
+ * @param {{ volume: number, attack: number, length: number, delay?: number }} shape times in seconds
+ * @returns {GainNode}
+ */
 function fadingGain({ ctx, master }, { volume, attack, length, delay = 0 }) {
   const start = ctx.currentTime + delay;
   const gain = ctx.createGain();
@@ -41,7 +52,18 @@ function fadingGain({ ctx, master }, { volume, attack, length, delay = 0 }) {
   return gain;
 }
 
-/** Plays filtered noise. `filter` is { type, frequency, q }. Returns the filter node. */
+/**
+ * Plays filtered noise.
+ *
+ * @param {AudioParts} audio
+ * @param {object} burst
+ * @param {{ type: BiquadFilterType, frequency: number, q?: number }} burst.filter which part of the noise is heard
+ * @param {number} burst.volume 0 to 1
+ * @param {number} burst.attack seconds until it is loudest
+ * @param {number} burst.length seconds until it is silent
+ * @param {number} [burst.delay] seconds before it starts
+ * @returns {BiquadFilterNode} the filter, so that its pitch can be moved while it plays
+ */
 function noiseBurst(audio, { filter, volume, attack, length, delay = 0 }) {
   const { ctx, noise } = audio;
   const start = ctx.currentTime + delay;
@@ -58,7 +80,11 @@ function noiseBurst(audio, { filter, volume, attack, length, delay = 0 }) {
   return shape;
 }
 
-/** Geiger-counter click. */
+/**
+ * Geiger-counter click.
+ *
+ * @param {number} volume 0 to 1
+ */
 export function click(volume) {
   const audio = liveAudio();
   if (!audio) return;
@@ -79,7 +105,11 @@ export function click(volume) {
   tick.stop(ctx.currentTime + CLICK.tickLength);
 }
 
-/** Mechanical relay clunk for switches and buttons. */
+/**
+ * Mechanical relay clunk for switches and buttons.
+ *
+ * @param {number} [volume] 0 to 1, see CLUNK
+ */
 export function clunk(volume = CLUNK.switch) {
   const audio = liveAudio();
   if (!audio) return;
@@ -107,7 +137,12 @@ export function ratchet() {
   for (let i = 0; i < RATCHET.clicks; i += 1) setTimeout(() => click(RATCHET.volume), i * RATCHET.gapMs);
 }
 
-/** AM radio being tuned across the dial. */
+/**
+ * AM radio being tuned across the dial.
+ *
+ * @param {number} length seconds
+ * @param {number} volume 0 to 1
+ */
 export function sweep(length, volume) {
   const audio = liveAudio();
   if (!audio) return;
@@ -122,7 +157,11 @@ export function sweep(length, volume) {
   filter.frequency.exponentialRampToValueAtTime(randomIn(SWEEP.toHz), now + length);
 }
 
-/** A tiny burst of static. */
+/**
+ * A tiny burst of static.
+ *
+ * @param {number} volume 0 to 1
+ */
 export function staticTick(volume) {
   const audio = liveAudio();
   if (!audio) return;

@@ -3,6 +3,11 @@ import { buildBackup, markBackedUp } from '../data/index.js';
 const FREE_LINK_AFTER_MS = 10000; // long enough for the browser to have started the download
 const ISO_DATE_CHARS = 'YYYY-MM-DD'.length;
 
+/**
+ * Saves a file the way a tapped download link would.
+ *
+ * @param {File} file
+ */
 function download(file) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
@@ -13,10 +18,12 @@ function download(file) {
 
 /**
  * Hands the user a backup file: the share sheet on phones, a download elsewhere.
- * Resolves with a short message to show.
+ *
+ * @returns {Promise<string>} a short message to show
  */
 export async function exportBackup() {
   const date = new Date().toISOString().slice(0, ISO_DATE_CHARS);
+  /** @type {string} */
   let text;
   try {
     text = await buildBackup();

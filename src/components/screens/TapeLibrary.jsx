@@ -22,8 +22,21 @@ import Sheet from '../ui/Sheet.jsx';
 import Tabs, { TabPanel } from '../ui/Tabs.jsx';
 import TapeSpectrogram from './TapeSpectrogram.jsx';
 
-/** One choice out of several. `options` is a list of values; `labelOf` turns one into its button text. */
+/** @import { Tape } from '../../data/schema.js' */
+/** @import { Say } from '../../hooks/useMessage.js' */
+
+/**
+ * One choice out of several.
+ *
+ * @param {object} props
+ * @param {string} props.label
+ * @param {string[]} props.options
+ * @param {string} props.value
+ * @param {(option: string) => string} props.labelOf turns an option into its button text
+ * @param {(option: string) => void} props.onChoose
+ */
 function Choice({ label, options, value, labelOf, onChoose }) {
+  /** @param {string} option */
   const choose = (option) => {
     haptic(BUZZ.tick);
     onChoose(option);
@@ -48,8 +61,13 @@ function Choice({ label, options, value, labelOf, onChoose }) {
   );
 }
 
+/**
+ * An open tape: picture, playback, name, category, grade and delete.
+ *
+ * @param {{ tape: Tape, say: Say }} props
+ */
 function TapeDetails({ tape, say }) {
-  const [sound, setSound] = useState(null);
+  const [sound, setSound] = useState(/** @type {AudioBuffer | null} */ (null));
   const { playing, toggle } = useTapePlayer(say);
   const [title, setTitle] = useState(tape.title);
   const [armed, onDelete] = useArmed(async () => {
@@ -62,6 +80,7 @@ function TapeDetails({ tape, say }) {
     }
   });
 
+  /** @param {Parameters<typeof updateTape>[1]} patch */
   const change = (patch) => updateTape(tape.id, patch).catch(() => say('NOT SAVED · YOUR PHONE MAY BE FULL'));
   const saveTitle = () => {
     if (title.trim() !== tape.title) change({ title: title.trim() });
@@ -122,6 +141,11 @@ function TapeDetails({ tape, say }) {
   );
 }
 
+/**
+ * One tape in the list. Tapping it opens the details.
+ *
+ * @param {{ tape: Tape, open: boolean, onToggle: () => void, say: Say }} props
+ */
 function TapeCard({ tape, open, onToggle, say }) {
   return (
     <article className="panel p-3 flex flex-col gap-2">
@@ -146,6 +170,7 @@ function TapeCard({ tape, open, onToggle, say }) {
   );
 }
 
+/** Why the list is empty. */
 function NoTapes() {
   const [readable, setReadable] = useState(true);
   useEffect(() => {
@@ -164,16 +189,22 @@ function NoTapes() {
   );
 }
 
-/** Every recording: play, name, sort into categories, grade and delete. */
+/**
+ * Every recording: play, name, sort into categories, grade and delete.
+ *
+ * @param {{ tapes: Tape[], onClose: () => void, say: Say }} props
+ */
 export default function TapeLibrary({ tapes, onClose, say }) {
   const [filter, setFilter] = useState('all');
-  const [openId, setOpenId] = useState(null);
+  const [openId, setOpenId] = useState(/** @type {string | null} */ (null));
+  /** @param {string} category */
   const inCategory = (category) => tapes.filter((tape) => category === 'all' || tape.category === category);
   const tabs = ['all', ...TAPE_CATEGORIES]
     .filter((category) => category === 'all' || category === filter || inCategory(category).length > 0)
     .map((category) => ({ id: category, label: `${category.toUpperCase()} ${inCategory(category).length}` }));
   // An open tape stays in view even when it has just been sorted into another category.
   const shown = tapes.filter((tape) => tape.id === openId || inCategory(filter).includes(tape));
+  /** @param {string} category */
   const selectTab = (category) => {
     setOpenId(null);
     setFilter(category);

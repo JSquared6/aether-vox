@@ -1,0 +1,21 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Aether Vox",
+  "entryPoints": ["src"],
+  "entryPointStrategy": "expand",
+  "exclude": ["src/sw.js", "src/main.jsx", "src/**/*.d.ts"],
+  "out": "api-docs",
+  "readme": "README.md",
+  "projectDocuments": ["ABOUT_THIS_PROGRAM.md", "docs/ARCHITECTURE.md", "docs/HOW-TO.md"],
+  "sort": ["source-order"],
+  "includeVersion": true,
+  "githubPages": false,
+  "excludeExternals": true,
+  "validation": {
+    "notExported": true,
+    "invalidLink": true,
+    "notDocumented": true
+  },
+  "requiredToBeDocumented": ["Function", "Variable", "TypeAlias", "Interface"],
+  "treatWarningsAsErrors": true
+}

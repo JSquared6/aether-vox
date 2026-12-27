@@ -3,9 +3,14 @@ import { useDialog } from '../../hooks/useDialog.js';
 import Button from '../ui/Button.jsx';
 import { InstallGuide } from './InstallGuide.jsx';
 
-/** The first page people see: what this is and how to keep it. `onInstall` is null where the browser has no install button. */
+/**
+ * The first page people see: what this is and how to keep it.
+ *
+ * @param {{ onEnter: () => void, onInstall: (() => void) | null }} props `onInstall` is null where the browser has
+ *   no install button
+ */
 export default function Landing({ onEnter, onInstall }) {
-  const page = useRef(null);
+  const page = useRef(/** @type {any} */ (null));
   useDialog(page);
   return (
     <div ref={page} tabIndex={-1} className="landing walnut">

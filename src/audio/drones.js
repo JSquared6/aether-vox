@@ -1,6 +1,19 @@
-/** Sounds that keep going until stopped. Frequencies in Hz, times in seconds, volumes 0 to 1. */
+/**
+ * Sounds that keep going until stopped. Frequencies in Hz, times in seconds, volumes 0 to 1.
+ *
+ * @module
+ */
+/** @import { AudioParts } from './context.js' */
 import { liveAudio } from './context.js';
 import { randomIn } from '../random.js';
+
+/**
+ * @typedef {object} Drone
+ * A sound that is playing: everything needed to end it.
+ * @property {AudioContext} ctx
+ * @property {GainNode} output its volume
+ * @property {AudioScheduledSourceNode[]} sources everything that was started, and so must be stopped
+ */
 
 const STOP_FADE_S = 0.08;
 const STOP_AFTER_S = 1; // by then the fade is inaudible
@@ -20,6 +33,9 @@ const RADIO = {
 /**
  * Phone speakers cannot play true sub-bass, so the drone also has tones near 80 and 114 Hz.
  * Slightly mistuned pairs (38/41.5 and 76/83) beat against each other, which is what sounds uneasy.
+ *
+ * @type {{ tones: { hz: number, type: OscillatorType, volume: number }[], belowHz: number, swell: { hz: number,
+ *   depthHz: number }, volume: number, glide: number }}
  */
 const RUMBLE = {
   tones: [
@@ -37,7 +53,14 @@ const RUMBLE = {
 
 const BUZZER = { tonesHz: [118, 124], bandHz: 900, q: 0.7, pulseHz: 7, volume: 0.28 };
 
-/** Starts a tone. Remember to put it in the drone's `sources` so it gets stopped. */
+/**
+ * Starts a tone. Remember to put it in the drone's `sources` so it gets stopped.
+ *
+ * @param {AudioContext} ctx
+ * @param {number} hz
+ * @param {OscillatorType} [type]
+ * @returns {OscillatorNode}
+ */
 function tone(ctx, hz, type = 'sine') {
   const oscillator = ctx.createOscillator();
   oscillator.type = type;
@@ -46,12 +69,28 @@ function tone(ctx, hz, type = 'sine') {
   return oscillator;
 }
 
+/**
+ * Makes a volume control.
+ *
+ * @param {AudioContext} ctx
+ * @param {number} value 1 leaves the sound as it is
+ * @returns {GainNode}
+ */
 function gainOf(ctx, value) {
   const gain = ctx.createGain();
   gain.gain.value = value;
   return gain;
 }
 
+/**
+ * Makes a filter that lets only part of the sound through.
+ *
+ * @param {AudioContext} ctx
+ * @param {BiquadFilterType} type
+ * @param {number} hz where it cuts
+ * @param {number} [q] how sharply
+ * @returns {BiquadFilterNode}
+ */
 function filterOf(ctx, type, hz, q) {
   const filter = ctx.createBiquadFilter();
   filter.type = type;
@@ -60,7 +99,11 @@ function filterOf(ctx, type, hz, q) {
   return filter;
 }
 
-/** Fades a drone { ctx, output, sources } out, then frees it. */
+/**
+ * Fades a drone out, then frees it.
+ *
+ * @param {Drone} drone
+ */
 function fadeAndStop(drone) {
   const now = drone.ctx.currentTime;
   drone.output.gain.setTargetAtTime(0, now, STOP_FADE_S);
@@ -68,8 +111,10 @@ function fadeAndStop(drone) {
 }
 
 // ---------- Spirit Box static ----------
+/** @type {(Drone & { hopper: ReturnType<typeof setInterval> }) | null} */
 let radio = null;
 
+/** Starts the Spirit Box's static, which hops from station to station. Does nothing when it already plays. */
 export function startRadio() {
   const audio = liveAudio();
   if (!audio || radio) return;
@@ -95,6 +140,7 @@ export function startRadio() {
   radio = { ctx, output, sources: [source, wobble, crackler], hopper };
 }
 
+/** Fades the static out. */
 export function stopRadio() {
   if (!radio) return;
   clearInterval(radio.hopper);
@@ -103,8 +149,15 @@ export function stopRadio() {
 }
 
 // ---------- haunting drone ----------
+/** @type {Drone | null} */
 let rumble = null;
 
+/**
+ * Builds the drone, silent at first.
+ *
+ * @param {AudioParts} audio
+ * @returns {Drone}
+ */
 function createRumble({ ctx, master }) {
   const lowpass = filterOf(ctx, 'lowpass', RUMBLE.belowHz);
   const output = gainOf(ctx, 0);
@@ -119,7 +172,11 @@ function createRumble({ ctx, master }) {
   return { ctx, output, sources: [...tones, swell] };
 }
 
-/** Sets the ominous low drone's strength, 0 (stopped) to 1. */
+/**
+ * Sets the ominous low drone's strength, 0 (stopped) to 1.
+ *
+ * @param {number} level
+ */
 export function setRumble(level) {
   if (level === 0) {
     if (rumble) fadeAndStop(rumble);
@@ -133,8 +190,10 @@ export function setRumble(level) {
 }
 
 // ---------- mechanical alarm ----------
+/** @type {Drone | null} */
 let buzzer = null;
 
+/** Starts the mechanical alarm of the haunting's last stage. Does nothing when it already sounds. */
 export function startBuzzer() {
   const audio = liveAudio();
   if (!audio || buzzer) return;
@@ -153,6 +212,7 @@ export function startBuzzer() {
   buzzer = { ctx, output, sources: [...tones, pulser] };
 }
 
+/** Stops the alarm. */
 export function stopBuzzer() {
   if (buzzer) fadeAndStop(buzzer);
   buzzer = null;

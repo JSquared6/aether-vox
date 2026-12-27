@@ -8,9 +8,41 @@ import { setBusy } from '../device/busy.js';
 import { BUZZ, haptic } from '../device/haptic.js';
 import { MS_PER_S } from '../time.js';
 
+/** @import { PlaybackMode } from '../content/playback.js' */
+/** @import { Tape } from '../data/schema.js' */
+/** @import { Say } from './useMessage.js' */
+
+/**
+ * @typedef {'idle' | 'waiting' | 'recording' | 'playing'} Activity
+ * What the deck is doing. 'waiting' is for the microphone.
+ */
+/**
+ * @typedef {(activity: Activity, seconds: number | null) => void} SetActivity
+ * Says what the deck does from now on, and how many seconds that takes (null when nobody knows).
+ */
+/**
+ * @typedef {object} TapeDeckState
+ * Everything TapeDeck.jsx needs to draw the recorder.
+ * @property {Activity} activity
+ * @property {number} progress 0 to 1, of the recording or playback
+ * @property {number} secondsLeft of the recording
+ * @property {PlaybackMode['id']} mode
+ * @property {(mode: PlaybackMode['id']) => void} setMode chooses how PLAY plays
+ * @property {Tape | undefined} chosen the tape that PLAY plays
+ * @property {(id: string) => void} choose picks the tape that PLAY plays
+ * @property {() => AnalyserNode | null} waterfallSource the microphone while recording, otherwise the unit's own sound
+ * @property {() => void} record starts recording, or stops it
+ * @property {() => void} play starts playing, or stops it
+ */
+
 const PROGRESS_EVERY_MS = 80;
 
-/** Counts 0 to 1 over `seconds` while they are not null. */
+/**
+ * Counts 0 to 1 over `seconds` while they are not null.
+ *
+ * @param {number | null} seconds
+ * @returns {number}
+ */
 function useProgress(seconds) {
   const [progress, setProgress] = useState(0);
   useEffect(() => {
@@ -27,11 +59,27 @@ function useProgress(seconds) {
   return progress;
 }
 
-/** Records a clip and saves it as a tape. `set(activity, seconds)` says what the deck is doing now. */
+/**
+ * Records a clip and saves it as a tape.
+ *
+ * @param {object} options
+ * @param {Tape[]} options.tapes
+ * @param {Say} options.say
+ * @param {(text: string) => void} options.onProblem gets an explanation when recording fails
+ * @param {SetActivity} options.set
+ * @param {(id: string) => void} options.onRecorded gets the new tape's id
+ */
 function useRecorder({ tapes, say, onProblem, set, onRecorded }) {
+  /** @type {React.RefObject<AbortController | null>} */
   const stopRecording = useRef(null);
+  /** @type {React.RefObject<AnalyserNode | null>} */
   const microphone = useRef(null);
 
+  /**
+   * The microphone opened (or closed, when null).
+   *
+   * @param {AnalyserNode | null} node
+   */
   const onAnalyser = (node) => {
     microphone.current = node;
     if (!node) return;
@@ -39,7 +87,11 @@ function useRecorder({ tapes, say, onProblem, set, onRecorded }) {
     say('RECORDING · STAY QUIET', CLIP_SECONDS * MS_PER_S);
   };
 
-  /** Records and saves. Throws an Error whose message can be shown, or an AbortError when cancelled. */
+  /**
+   * Records and saves.
+   *
+   * @param {AbortSignal} signal
+   */
   const recordTape = async (signal) => {
     const clip = await recordClip({ signal, onAnalyser });
     const { tape, kept } = await addTape({
@@ -59,9 +111,10 @@ function useRecorder({ tapes, say, onProblem, set, onRecorded }) {
     setBusy('recording', true);
     set('waiting', null);
     say('WAITING FOR THE MICROPHONE…');
-    stopRecording.current = new AbortController();
+    const cancel = new AbortController();
+    stopRecording.current = cancel;
     try {
-      await recordTape(stopRecording.current.signal);
+      await recordTape(cancel.signal);
     } catch (error) {
       const cancelled = error.name === 'AbortError';
       say(cancelled ? 'CANCELLED' : 'NOT RECORDED');
@@ -70,23 +123,31 @@ function useRecorder({ tapes, say, onProblem, set, onRecorded }) {
     setBusy('recording', false);
     set('idle', null);
   };
-  return { start, stop: () => stopRecording.current.abort(), microphone };
+  return { start, stop: () => stopRecording.current?.abort(), microphone };
 }
 
-/** Plays `chosen` in `mode`. `set` is as in useRecorder(). */
+/**
+ * Plays a tape.
+ *
+ * @param {object} options
+ * @param {Tape | undefined} options.chosen
+ * @param {PlaybackMode['id']} options.mode
+ * @param {Say} options.say
+ * @param {SetActivity} options.set
+ * @returns {() => Promise<void>}
+ */
 function usePlayback({ chosen, mode, say, set }) {
   const onEnd = () => {
     set('idle', null);
     say(null);
   };
-  /** Why nothing can be played now, or null. */
-  const obstacle = () => {
-    if (!chosen) return 'NO TAPES YET · PRESS REC';
-    return isMuted() ? 'SOUND IS OFF · FLIP THE SOUND SWITCH' : null;
-  };
   return async () => {
-    if (obstacle()) {
-      say(obstacle());
+    if (!chosen) {
+      say('NO TAPES YET · PRESS REC');
+      return;
+    }
+    if (isMuted()) {
+      say('SOUND IS OFF · FLIP THE SOUND SWITCH');
       return;
     }
     ensureAudio();
@@ -99,7 +160,7 @@ function usePlayback({ chosen, mode, say, set }) {
         return;
       }
       set('playing', seconds);
-      const { label } = PLAYBACK_MODES.find(({ id }) => id === mode);
+      const label = PLAYBACK_MODES.find(({ id }) => id === mode)?.label;
       say(`PLAYING ${label} · ${chosen.title || 'UNTITLED TAPE'}`, seconds * MS_PER_S);
     } catch {
       say('THIS TAPE CANNOT BE READ');
@@ -109,17 +170,22 @@ function usePlayback({ chosen, mode, say, set }) {
 
 /**
  * What the tape recorder does; TapeDeck.jsx is what it looks like.
- * `onProblem(text)` is called with an explanation when recording fails.
- * `activity` is 'idle', 'waiting' (for the microphone), 'recording' or 'playing'.
+ *
+ * @param {object} options
+ * @param {Tape[]} options.tapes newest first
+ * @param {Say} options.say
+ * @param {(text: string) => void} options.onProblem gets an explanation when recording fails
+ * @returns {TapeDeckState}
  */
 export function useTapeDeck({ tapes, say, onProblem }) {
-  const [activity, setActivity] = useState('idle');
-  const [seconds, setSeconds] = useState(null); // length of what is running now
+  const [activity, setActivity] = useState(/** @type {Activity} */ ('idle'));
+  const [seconds, setSeconds] = useState(/** @type {number | null} */ (null)); // length of what is running now
   const [mode, setMode] = useState(PLAYBACK_MODES[0].id);
-  const [chosenId, setChosenId] = useState(null);
+  const [chosenId, setChosenId] = useState(/** @type {string | null} */ (null));
   const progress = useProgress(seconds);
   const chosen = tapes.find((tape) => tape.id === chosenId) ?? tapes[0];
 
+  /** @type {SetActivity} */
   const set = (what, length) => {
     setActivity(what);
     setSeconds(length);

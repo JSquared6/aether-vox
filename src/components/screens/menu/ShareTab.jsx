@@ -6,17 +6,31 @@ const QUIET_ZONE = 4; // empty squares scanners need around the code
 const ANY_SIZE = 0; // lets the library pick the smallest QR version that fits
 const ERROR_CORRECTION = 'M'; // still scans with about 15% of the code hidden
 
-/** The app's own address, wherever it is hosted. */
+/**
+ * The app's own address, wherever it is hosted.
+ *
+ * @returns {string}
+ */
 const appUrl = () => new URL('./', location.href).href;
+/**
+ * Whether friends could not open this address, because it is on the developer's own computer or network.
+ *
+ * @returns {boolean}
+ */
 const isPrivateAddress = () => /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
 
-/** Draws a QR code without any network or image file. */
+/**
+ * Draws a QR code without any network or image file.
+ *
+ * @param {{ text: string }} props
+ */
 function QrCode({ text }) {
   const { size, path } = useMemo(() => {
     const code = qrcode(ANY_SIZE, ERROR_CORRECTION);
     code.addData(text);
     code.make();
     const count = code.getModuleCount();
+    /** @type {string[]} */
     const squares = [];
     for (let row = 0; row < count; row += 1) {
       for (let column = 0; column < count; column += 1) {
@@ -38,6 +52,7 @@ function QrCode({ text }) {
   );
 }
 
+/** Ways to send the app to a friend: text message, link or QR code. */
 export default function ShareTab() {
   const url = appUrl();
   const [copyLabel, setCopyLabel] = useState('COPY LINK');
@@ -60,7 +75,7 @@ export default function ShareTab() {
         TEXT THE LINK
       </a>
       <div className="flex gap-2">
-        {navigator.share && (
+        {'share' in navigator && (
           <Button className="text-xs flex-1" onClick={share}>
             MORE WAYS…
           </Button>

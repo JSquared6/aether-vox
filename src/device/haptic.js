@@ -1,7 +1,11 @@
 /**
  * Vibration. iPhones have no vibration support in the browser, so there this quietly does nothing.
  * Patterns are in milliseconds: a number, or [buzz, pause, buzz, ...].
+ *
+ * @module
  */
+
+/** One vibration pattern per occasion. */
 export const BUZZ = {
   tick: 8,
   arm: 12,
@@ -13,10 +17,20 @@ export const BUZZ = {
 };
 
 let enabled = true;
+/**
+ * Applies the Vibration setting.
+ *
+ * @param {boolean} on
+ */
 export const setHapticsEnabled = (on) => {
   enabled = on;
 };
 
+/**
+ * Vibrates, where the phone can.
+ *
+ * @param {number | number[]} pattern see BUZZ
+ */
 export function haptic(pattern) {
   if (!enabled || typeof navigator.vibrate !== 'function') return;
   if (navigator.userActivation?.hasBeenActive === false) return; // Chrome refuses, and warns, before the first tap

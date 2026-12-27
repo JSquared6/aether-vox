@@ -1,6 +1,22 @@
-/** How a hunt can end. */
+/**
+ * How a hunt can end.
+ *
+ * @module
+ */
 
-/** What the player can do at the end. `needs` is a key of ITEMS. Which ending follows is in hunt/engine.js. */
+/**
+ * @typedef {{ id: string, text: string, needs?: string }} Finale `needs` is a key of ITEMS
+ * Something the player can do at the end. Which ending follows is in hunt/engine.js.
+ */
+/**
+ * @typedef {{ title: string, mood: 'peace' | 'wrath', text: string }} Ending `mood` picks the ghost's last words
+ * How the story ends. {name} in the text becomes the ghost's name, or "It" when the player never found it out.
+ */
+/**
+ * What the player can do at the end.
+ *
+ * @type {Finale[]}
+ */
 export const FINALES = [
   { id: 'banish', text: 'Order it to leave this house' },
   { id: 'free', text: 'Tell it that it can rest now' },
@@ -11,8 +27,9 @@ export const FINALES = [
 ];
 
 /**
- * {name} becomes the ghost's name, or "It" when the player never found it out.
- * `mood` picks the ghost's last words: its `peace` or `wrath` line.
+ * Every ending, by its id.
+ *
+ * @type {Record<string, Ending>}
  */
 export const ENDINGS = {
   banished: {
@@ -65,7 +82,11 @@ export const MOODS = {
   angry: 'It is angry. You were not kind to it.',
 };
 
-/** Ranks by how many letters were won, from most to fewest. The first also takes saying the name. */
+/**
+ * Ranks by how many letters were won, from most to fewest. The first also takes saying the name.
+ *
+ * @type {{ letters: number, named?: boolean, title: string }[]}
+ */
 export const RANKS = [
   { letters: 6, named: true, title: 'Master Medium' },
   { letters: 4, title: 'Ghost Finder' },

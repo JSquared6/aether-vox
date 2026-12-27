@@ -17,9 +17,17 @@ import { useLayer } from './hooks/useLayer.js';
 import { useMessage } from './hooks/useMessage.js';
 import { useSpiritWords } from './hooks/useSpiritWords.js';
 
+/** @import { ScreenInfo } from './components/Screens.jsx' */
+
 const FIRST_RUN = ['landing', 'tour']; // no messages over these: they would hide the text
 
-/** The status line when there is nothing to report. */
+/**
+ * The status line when there is nothing to report.
+ *
+ * @param {{ powered: boolean, spiritOn: boolean }} instrument
+ * @param {string} name
+ * @returns {string}
+ */
 function idleText({ powered, spiritOn }, name) {
   const doing = powered ? 'SCANNING' : 'STANDING BY · FLIP POWER';
   return [spiritOn ? 'LISTENING' : doing, name.toUpperCase()].filter(Boolean).join(' · ');
@@ -36,8 +44,14 @@ export default function App() {
   const instrument = useInstrument(say);
   const { install, snooze, snoozed } = useInstall();
   const [ready, setReady] = useState(false); // false until the saved data is loaded
-  const [info, setInfo] = useState({ updatedFrom: '', helpTopic: null, recorderProblem: '' }); // see Screens.jsx
-  const tell = useCallback((news) => setInfo((known) => ({ ...known, ...news })), []);
+  const [info, setInfo] = useState(
+    /** @type {ScreenInfo} */ ({ updatedFrom: '', helpTopic: null, recorderProblem: '' }),
+  );
+  /** Changes what the screens know. */
+  const tell = useCallback(
+    (/** @type {Partial<ScreenInfo>} */ news) => setInfo((known) => ({ ...known, ...news })),
+    [],
+  );
 
   const updater = useAppUpdate({ onOfflineReady: useCallback(() => say('READY TO WORK OFFLINE'), [say]) });
   useAppliedSettings(settings, instrument.powered);
@@ -66,6 +80,11 @@ export default function App() {
     open('seance');
   };
 
+  /**
+   * Opens a card that says why recording failed.
+   *
+   * @param {string} text
+   */
   const explainRecorder = (text) => {
     tell({ recorderProblem: text });
     open('recorder');

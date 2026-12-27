@@ -1,13 +1,34 @@
 /**
- * The first-run walkthrough. Each step: { title, text, sel?, setup?, tryPower?, offerHunt? }.
- * `setup` adds the name box and the flashing-lights switch, `tryPower` a button that switches the unit on,
- * `offerHunt` one that starts The Hunt.
- * `sel` is a CSS selector for the control to highlight; without it the card sits in the middle.
+ * The words of the first-run walkthrough.
+ *
+ * @module
  */
 import { GUIDE } from './guide.js';
 
+/**
+ * @typedef {object} TourStep
+ * One card of a walkthrough.
+ * @property {string} title
+ * @property {string} text
+ * @property {string} [sel] a CSS selector for the control to highlight; without it the card sits in the middle
+ * @property {boolean} [setup] adds the name box and the flashing-lights switch
+ * @property {boolean} [tryPower] adds a button that switches the unit on
+ * @property {boolean} [offerHunt] adds a button that starts The Hunt
+ */
+
+/**
+ * A step that highlights a control, with the words help mode uses for it.
+ *
+ * @param {string} key a key of GUIDE
+ * @returns {TourStep}
+ */
 const pointAt = (key) => ({ sel: `[data-help="${key}"]`, ...GUIDE[key] });
 
+/**
+ * The first-run walkthrough.
+ *
+ * @type {TourStep[]}
+ */
 export const TOUR_STEPS = [
   {
     title: 'Welcome, investigator',

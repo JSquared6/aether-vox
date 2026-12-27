@@ -3,8 +3,20 @@
  *  - Magnetometer: the real magnetic field. Most browsers hide it, so expect it to be missing.
  *  - Motion and orientation: moving the phone kicks the needle.
  * With no sensors at all, the meter runs on its simulated drift alone.
+ *
+ * @module
  */
 import { MS_PER_S } from '../time.js';
+
+/**
+ * @typedef {'SIM' | 'MOTION' | 'MAG'} SensorSource
+ * What drives the needle: simulation, phone movement or the real magnetic sensor.
+ */
+/**
+ * @typedef {{ x: number, y: number, z: number }} Point
+ * A direction and strength in space.
+ */
+
 const MG_PER_MICROTESLA = 10;
 const MAGNETOMETER_HZ = 30;
 const MAGNETIC_SMOOTHING = 0.35; // share of each new reading that is let through
@@ -21,58 +33,109 @@ const KICK = {
 const MIN_ORIENTATION_GAP_S = 0.016;
 const FULL_TURN_DEG = 360;
 
-let source = 'SIM'; // SIM | MOTION | MAG, shown on the meter
+/**
+ * What drives the needle; shown on the meter.
+ *
+ * @type {SensorSource}
+ */
+let source = 'SIM';
 let kickMg = 0;
+/** @type {{ baseline: Point | null, latest: Point | null, offsetMicrotesla: number }} */
 let magnetic = { baseline: null, latest: null, offsetMicrotesla: 0 };
+/** @type {(() => void)[]} */
 let stopFunctions = [];
 let running = false;
 
+/**
+ * How far apart two points are.
+ *
+ * @param {Point} a
+ * @param {Point} b
+ * @returns {number}
+ */
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+/**
+ * Moves the needle at once; the kick then fades. Of several kicks the strongest counts.
+ *
+ * @param {number} mg
+ * @param {number} max
+ */
 const addKick = (mg, max) => {
   kickMg = Math.max(kickMg, Math.min(max, mg));
 };
-/** Smallest angle between two headings, so 359° to 1° counts as 2°. */
+/**
+ * Smallest angle between two headings, so 359° to 1° counts as 2°.
+ *
+ * @param {number} a degrees
+ * @param {number} b degrees
+ * @returns {number} degrees
+ */
 const angleBetween = (a, b) => {
   const gap = Math.abs(a - b) % FULL_TURN_DEG;
   return Math.min(gap, FULL_TURN_DEG - gap);
 };
 
+/**
+ * Listens to a window event until stopSensors().
+ *
+ * @template {keyof WindowEventMap} K
+ * @param {K} type
+ * @param {(event: WindowEventMap[K]) => void} handler
+ */
 function listen(type, handler) {
   window.addEventListener(type, handler);
   stopFunctions.push(() => window.removeEventListener(type, handler));
 }
 
-/** iPhones ask the user first, and only if this runs directly inside a tap. */
+/**
+ * iPhones ask the user first, and only if this runs directly inside a tap.
+ *
+ * @returns {Promise<void>}
+ */
 async function askPermission() {
-  const requests = [window.DeviceMotionEvent, window.DeviceOrientationEvent]
+  /** @type {any[]} requestPermission() exists only on iPhones */
+  const sensors = [window.DeviceMotionEvent, window.DeviceOrientationEvent];
+  const requests = sensors
     .filter((sensor) => typeof sensor?.requestPermission === 'function')
     .map((sensor) => sensor.requestPermission());
   await Promise.allSettled(requests); // refused: the simulated drift takes over
 }
 
+/**
+ * How fast the phone turns.
+ *
+ * @param {DeviceMotionEventRotationRate | null} spin
+ * @returns {number} degrees per second
+ */
+const spinRate = (spin) => Math.hypot(spin?.alpha ?? 0, spin?.beta ?? 0, spin?.gamma ?? 0);
+
+/** Turns shaking and spinning into kicks of the needle. */
 function watchMotion() {
+  /** @type {Point | null} */
   let previous = null;
   listen('devicemotion', ({ accelerationIncludingGravity: now, rotationRate: spin }) => {
     if (now?.x == null) return; // computers send empty events
     if (source === 'SIM') source = 'MOTION';
+    const at = { x: now.x, y: now.y ?? 0, z: now.z ?? 0 };
     if (previous) {
-      const spinRate = Math.hypot(spin?.alpha ?? 0, spin?.beta ?? 0, spin?.gamma ?? 0);
-      addKick(distance(now, previous) * KICK.mgPerAcceleration + spinRate * KICK.mgPerSpin, KICK.maxMg);
+      addKick(distance(at, previous) * KICK.mgPerAcceleration + spinRate(spin) * KICK.mgPerSpin, KICK.maxMg);
     }
-    previous = { x: now.x, y: now.y, z: now.z };
+    previous = at;
   });
 }
 
+/** Turns a change of direction into kicks of the needle. */
 function watchOrientation() {
+  /** @type {{ alpha: number, beta: number, gamma: number, at: number } | null} */
   let previous = null;
   listen('deviceorientation', ({ alpha, beta, gamma }) => {
     if (beta == null) return;
     const now = { alpha: alpha ?? 0, beta, gamma: gamma ?? 0, at: performance.now() / MS_PER_S };
     if (previous) {
-      const turned = ['alpha', 'beta', 'gamma'].reduce(
-        (sum, axis) => sum + angleBetween(now[axis], previous[axis]),
-        0,
-      );
+      const turned =
+        angleBetween(now.alpha, previous.alpha) +
+        angleBetween(now.beta, previous.beta) +
+        angleBetween(now.gamma, previous.gamma);
       const seconds = Math.max(MIN_ORIENTATION_GAP_S, now.at - previous.at);
       addKick((turned / seconds) * KICK.mgPerTurn, KICK.maxTurnMg);
     }
@@ -80,8 +143,9 @@ function watchOrientation() {
   });
 }
 
+/** Follows the real magnetic field, where the browser allows it. */
 function watchMagnetometer() {
-  if (!('Magnetometer' in window)) return;
+  if (!window.Magnetometer) return;
   try {
     const sensor = new window.Magnetometer({ frequency: MAGNETOMETER_HZ });
     sensor.addEventListener('reading', () => {
@@ -98,7 +162,11 @@ function watchMagnetometer() {
   }
 }
 
-/** Starts every sensor there is. Must be called directly from a tap. */
+/**
+ * Starts every sensor there is. Must be called directly from a tap.
+ *
+ * @returns {Promise<void>}
+ */
 export async function startSensors() {
   if (running) return;
   running = true;
@@ -109,6 +177,7 @@ export async function startSensors() {
   watchMagnetometer();
 }
 
+/** Stops them all and forgets every reading. */
 export function stopSensors() {
   running = false;
   stopFunctions.forEach((stop) => stop());
@@ -125,11 +194,20 @@ export function resetSensorBaseline() {
   kickMg = 0;
 }
 
-/** Fades the movement kick by `dt` seconds and returns { fieldMg, source }. */
+/**
+ * Fades the movement kick and adds up what all sensors say.
+ *
+ * @param {number} dt seconds since the last call
+ * @returns {{ fieldMg: number, source: SensorSource }}
+ */
 export function readSensors(dt) {
   kickMg *= Math.exp(-dt * KICK.fadePerS);
   return { fieldMg: kickMg + magnetic.offsetMicrotesla * MG_PER_MICROTESLA, source };
 }
 
-/** Lets the haunting twitch the needle the same way a movement does. */
+/**
+ * Lets the haunting twitch the needle the same way a movement does.
+ *
+ * @param {number} mg
+ */
 export const twitch = (mg) => addKick(mg, KICK.maxMg);

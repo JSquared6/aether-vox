@@ -1,4 +1,8 @@
-/** Decides whether what a player typed counts as the answer. */
+/**
+ * Decides whether what a player typed counts as the answer.
+ *
+ * @module
+ */
 
 const FILLER = new Set([
   'the',
@@ -25,7 +29,12 @@ const FORGIVEN = [
   { fromLetters: 0, mistakes: 0 },
 ];
 
-/** "My  Fridges!" becomes "fridge". */
+/**
+ * Leaves only what matters in an answer: "My Fridges!" becomes "fridge".
+ *
+ * @param {string} text
+ * @returns {string}
+ */
 export function simplify(text) {
   return text
     .normalize('NFD')
@@ -37,9 +46,16 @@ export function simplify(text) {
     .join(' ');
 }
 
-/** How many letters must be added, dropped, changed or swapped with a neighbour to turn `a` into `b`. */
+/**
+ * How many letters must be added, dropped, changed or swapped with a neighbour to turn `a` into `b`.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
 export function typingMistakes(a, b) {
-  let beforePrevious = null;
+  /** @type {number[]} */
+  let beforePrevious = [];
   let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i += 1) {
     const row = [i];
@@ -55,19 +71,36 @@ export function typingMistakes(a, b) {
   return previous[b.length];
 }
 
-/** True when `guess` is one of `answers`, contains one as a whole word, or is a small typing mistake away. */
+/**
+ * True when `guess` is one of `answers`, contains one as a whole word, or is a small typing mistake away.
+ *
+ * @param {string} guess
+ * @param {string[]} answers
+ * @returns {boolean}
+ */
 export function isAnswer(guess, answers) {
   const typed = simplify(guess);
   if (!typed) return false;
   return answers.map(simplify).some((answer) => {
     if (` ${typed} `.includes(` ${answer} `)) return true;
-    const { mistakes } = FORGIVEN.find(({ fromLetters }) => answer.length >= fromLetters);
+    const mistakes = FORGIVEN.find(({ fromLetters }) => answer.length >= fromLetters)?.mistakes ?? 0;
     return typingMistakes(typed, answer) <= mistakes;
   });
 }
 
-/** For messages and names: only capitals, spaces and punctuation are forgiven. */
+/**
+ * For messages and names: only capitals, spaces and punctuation are forgiven.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
 export const isSameText = (a, b) => {
+  /**
+   * Only the letters, all small.
+   *
+   * @param {string} text
+   */
   const letters = (text) => text.toLowerCase().replace(/[^a-z]/g, '');
   return letters(a) === letters(b);
 };

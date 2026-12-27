@@ -4,13 +4,33 @@
  *   sensors (sensors.js) ─┐
  *   idle drift ───────────┼─> target (mG) ─> spring ─> needle ─> listeners (Meter.jsx)
  *   haunting (director) ──┘
+ *
+ * @module
  */
 import { click, isMuted } from '../audio/sounds.js';
 import { readSensors, resetSensorBaseline } from './sensors.js';
 import { randomIn } from '../random.js';
 import { MS_PER_S } from '../time.js';
 
+/**
+ * @typedef {object} Reading
+ * What the meter shows at one moment.
+ * @property {number} fieldMg the needle, in milligauss
+ * @property {number} peakMg the highest so far
+ * @property {number} temperatureF the pretend cold spot
+ * @property {import('./sensors.js').SensorSource} source
+ */
+/**
+ * @typedef {object} Influence
+ * How the haunting pushes the readings.
+ * @property {number} fieldMg added to the field
+ * @property {number} jitterMg makes the needle tremble
+ * @property {number} coldF degrees the temperature drops
+ */
+
+/** The end of the scale. */
 export const GAUGE_MAX_MG = 20;
+/** Where the red part of the scale begins. */
 export const RED_ZONE_MG = 15;
 
 const MAX_FRAME_S = 0.05; // after a pause, do not simulate one giant step
@@ -69,18 +89,50 @@ let wander = 0;
 let zeroOffsetMg = 0;
 let temperatureF = COLD_SPOT.roomF;
 let surge = { startS: 0, strengthMg: 0 }; // the next one, or the one under way
+/** @type {Influence} */
 let haunt = HAUNT_CALM;
 let lastFrameMs = 0;
+/**
+ * null while the loop is stopped.
+ *
+ * @type {number | null}
+ */
 let frameId = null; // null while the loop is stopped
 
+/** @type {Set<(reading: Reading) => void>} */
 const listeners = new Set();
+/**
+ * Keeps a value between two limits.
+ *
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ * @returns {number}
+ */
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+/**
+ * A random number around zero.
+ *
+ * @param {number} spread from lowest to highest
+ * @returns {number}
+ */
 const randomAround = (spread) => (Math.random() - 0.5) * spread;
 
+/**
+ * Picks when the next surge comes and how strong it is.
+ *
+ * @param {number} afterS the present time, in seconds
+ */
 function planSurge(afterS) {
   surge = { startS: afterS + randomIn(SURGE.gapS), strengthMg: randomIn(SURGE.strengthMg) };
 }
 
+/**
+ * What a surge adds to the field right now. Plans the next one when it is over.
+ *
+ * @param {number} seconds the present time
+ * @returns {number} milligauss
+ */
 function surgeField(seconds) {
   const progress = (seconds - surge.startS) / SURGE.lengthS;
   if (progress < 0) return 0;
@@ -91,16 +143,34 @@ function surgeField(seconds) {
   return surge.strengthMg * Math.sin(Math.PI * progress);
 }
 
+/**
+ * The field of an empty room, which is never quite still.
+ *
+ * @param {number} seconds the present time
+ * @returns {number} milligauss
+ */
 function idleDrift(seconds) {
   const waves = IDLE.waves.reduce((sum, w) => sum + w.mg * Math.sin(w.radPerS * seconds + w.phase), 0);
   return IDLE.baseMg + waves + wander;
 }
 
+/**
+ * Moves the random part of the drift on by one frame.
+ *
+ * @param {number} dt seconds
+ */
 function stepWander(dt) {
   const push = randomAround(2) * IDLE.wanderStrength * Math.sqrt(dt); // sqrt keeps it frame-rate independent
   wander = clamp(wander - wander * IDLE.wanderPull * dt + push, -IDLE.wanderMg, IDLE.wanderMg);
 }
 
+/**
+ * Where the needle wants to go: everything that acts on it, added up.
+ *
+ * @param {number} seconds the present time
+ * @param {number} dt seconds since the last frame
+ * @returns {number} milligauss
+ */
 function targetField(seconds, dt) {
   const sensors = readSensors(dt);
   if (!live) return 0;
@@ -114,6 +184,12 @@ function targetField(seconds, dt) {
   );
 }
 
+/**
+ * Moves the needle one frame towards `target`, as a weight on a spring would.
+ *
+ * @param {number} target milligauss
+ * @param {number} dt seconds
+ */
 function stepNeedle(target, dt) {
   needleSpeed += (NEEDLE.stiffness * (target - needleMg) - NEEDLE.damping * needleSpeed) * dt;
   needleMg += needleSpeed * dt;
@@ -127,12 +203,25 @@ function stepNeedle(target, dt) {
   }
 }
 
+/**
+ * Lets the pretend temperature follow the needle: the stronger the field, the colder.
+ *
+ * @param {number} shownMg
+ * @param {number} seconds the present time
+ * @param {number} dt seconds
+ */
 function stepTemperature(shownMg, seconds, dt) {
   const sway = COLD_SPOT.swayF * Math.sin(COLD_SPOT.swayRadPerS * seconds);
   const drop = (shownMg / GAUGE_MAX_MG) * COLD_SPOT.dropAtFullScaleF + haunt.coldF;
   temperatureF += (COLD_SPOT.roomF + sway - drop - temperatureF) * COLD_SPOT.followPerS * dt;
 }
 
+/**
+ * Clicks now and then, faster as the field rises.
+ *
+ * @param {number} shownMg
+ * @param {number} dt seconds
+ */
 function maybeClick(shownMg, dt) {
   if (!live || isMuted()) return;
   const perSecond = Math.min(GEIGER.maxPerS, GEIGER.basePerS + GEIGER.gain * shownMg ** GEIGER.curve);
@@ -141,6 +230,11 @@ function maybeClick(shownMg, dt) {
   }
 }
 
+/**
+ * One step of the simulation.
+ *
+ * @param {number} nowMs
+ */
 function frame(nowMs) {
   const dt = clamp((nowMs - lastFrameMs) / MS_PER_S, 0, MAX_FRAME_S);
   const seconds = nowMs / MS_PER_S;
@@ -160,6 +254,7 @@ function frame(nowMs) {
   frameId = live || !atRest ? requestAnimationFrame(frame) : null;
 }
 
+/** Starts the simulation, unless it runs already or nobody can see it. */
 function startLoop() {
   if (frameId !== null || document.hidden) return;
   lastFrameMs = performance.now();
@@ -173,7 +268,11 @@ document.addEventListener('visibilitychange', () => {
   } else startLoop(); // stops by itself once the needle is at rest
 });
 
-/** Lights the meter up (or lets the needle fall back to zero). */
+/**
+ * Lights the meter up (or lets the needle fall back to zero).
+ *
+ * @param {boolean} on
+ */
 export function setLive(on) {
   if (on && !live) planSurge(performance.now() / MS_PER_S);
   live = on;
@@ -187,14 +286,28 @@ export function zero() {
   peakMg = 0;
 }
 
-/** Lets the haunting director push the readings. Call with no argument to stop. */
+/**
+ * Lets the haunting director push the readings. Call with no argument to stop.
+ *
+ * @param {Partial<Influence>} [influence]
+ */
 export const setHaunt = (influence = {}) => {
   haunt = { ...HAUNT_CALM, ...influence };
 };
 
+/**
+ * The highest reading since Power on or Zero Calibrate.
+ *
+ * @returns {number} milligauss
+ */
 export const getPeak = () => peakMg;
 
-/** `listener` receives { fieldMg, peakMg, temperatureF, source } every frame. */
+/**
+ * Calls `listener` with the reading, every frame.
+ *
+ * @param {(reading: Reading) => void} listener
+ * @returns {() => void} stops listening
+ */
 export function subscribe(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);

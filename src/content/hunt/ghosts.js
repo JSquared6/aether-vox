@@ -1,8 +1,23 @@
 /**
+ * Who can haunt The Hunt.
+ *
+ * @module
+ */
+
+/**
+ * @typedef {object} Ghost
+ * A ghost that can haunt a hunt.
+ * @property {string} id
+ * @property {string} name six capital letters
+ * @property {string} about the clue shown while the player works out the name
+ * @property {string} peace its last words when things end kindly
+ * @property {string} wrath its last words when they do not
+ */
+
+/**
  * The ghosts of The Hunt. Every name has exactly six letters, one per clue.
- *   about  the clue shown while the player works out the name
- *   peace  its last words when things end kindly
- *   wrath  its last words when they do not
+ *
+ * @type {Ghost[]}
  */
 export const GHOSTS = [
   {
