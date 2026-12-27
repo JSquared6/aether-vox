@@ -39,6 +39,12 @@ export async function offline(browser, check) {
   const page = await newPhone(browser);
   await openUnit(page);
   await waitForServiceWorker(page);
+  await page.goto(`${APP_URL}api-docs/index.html`);
+  check(
+    await page.getByRole('heading', { name: 'Code reference' }).isVisible(),
+    'the code reference opens beside the app',
+  );
+  await page.goto(APP_URL);
   await page.context().setOffline(true);
   await page.reload();
   await page.getByRole('switch', POWER).waitFor();

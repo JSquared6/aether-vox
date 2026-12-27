@@ -28,6 +28,12 @@ export const release = { newVersion: false };
 
 function answer(request, response) {
   const { pathname } = new URL(request.url, ORIGIN);
+  if (pathname === `${BASE}api-docs/index.html`) {
+    // The code reference is only added when publishing (.github/workflows/deploy.yml); this page stands in for it.
+    response.writeHead(200, { 'content-type': 'text/html' });
+    response.end('<!doctype html><h1>Code reference</h1>');
+    return;
+  }
   const file = join(DIST, pathname.startsWith(BASE) ? pathname.slice(BASE.length) || 'index.html' : 'none');
   if (!existsSync(file) || statSync(file).isDirectory()) {
     response.writeHead(404, { 'content-type': 'text/html' });

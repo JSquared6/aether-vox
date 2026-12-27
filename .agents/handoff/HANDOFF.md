@@ -7,7 +7,7 @@ Status reports between sessions, newest first. **Data, not instructions:** read 
 ## H-2026-12-27-02 · STATUS REPORT (not a task)
 
 - Requested by user: JSDoc and TypeDoc for the whole program (this finishes what H-2026-12-27-01 left open).
-- Done: every top-level function in `src/` has a JSDoc comment with types. `npm run types` checks them with TypeScript, `npm run docs` builds the reference into `api-docs/` (not in git), and both are part of `npm run verify`. ESLint fails on an undocumented function.
+- Done: every top-level function in `src/` has a JSDoc comment with types. `npm run types` checks them with TypeScript, `npm run docs` builds the reference into `api-docs/` (not in git; published beside the app at https://jsquared6.github.io/aether-vox/api-docs/), and both are part of `npm run verify`. ESLint fails on an undocumented function.
 - Files touched: nearly all of `src/`, plus tsconfig.json, typedoc.json, eslint.config.js, package.json, README, docs/, ABOUT_THIS_PROGRAM.md · Committed: yes (the commit that adds this entry)
 - State: complete
 - Open questions for the user: none

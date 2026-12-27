@@ -102,4 +102,4 @@ The code is plain JavaScript. Its types are written in JSDoc comments, and `npm 
 
 - A shape used in several places is a `@typedef` in the file that owns it. Saved data: `data/schema.js`.
 - `/** @import { Tape } from '...' */` brings in a type only. It disappears when the app is built, so it may cross the folder order above.
-- `npm run docs` turns the comments into a searchable site in `api-docs/` (settings: `typedoc.json`). It is not kept in git.
+- `npm run docs` turns the comments into a searchable site in `api-docs/` (settings: `typedoc.json`). It is not kept in git. Publishing puts it online beside the app, at `api-docs/`; it is not part of the offline app, and `src/sw.js` leaves it to the network.

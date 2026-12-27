@@ -4,6 +4,9 @@ A pretend 1970s ghost-hunting kit for phones: EMF meter, tape recorder, Spirit B
 The Hunt, a choose-your-own-adventure scavenger hunt round the player's home.
 It is a game, made for young teens. It installs from the browser and works with no internet at all.
 
+- **Play it:** https://jsquared6.github.io/aether-vox/
+- **Read the code reference:** https://jsquared6.github.io/aether-vox/api-docs/
+
 ## Start here
 
 You need [Node.js](https://nodejs.org) 22.22, 24.15 or 26 (or a later release of those). For the browser tests you also need Google Chrome.
@@ -24,9 +27,26 @@ npm run verify     # run every check before you publish
 | `npm run test:e2e` | Builds, then uses the app in Chrome like a person would.                                                                     |
 | `npm run lint`     | Finds likely mistakes, unnamed numbers and untidy formatting.                                                                |
 | `npm run types`    | Checks that the code agrees with the types in its comments.                                                                  |
-| `npm run docs`     | Builds the code reference into `api-docs/`. Open `api-docs/index.html` in a browser.                                         |
+| `npm run docs`     | Builds the code reference (TypeDoc) into `api-docs/`. See below.                                                             |
 | `npm run format`   | Fixes the formatting.                                                                                                        |
 | `npm run icons`    | Redraws the PNG icons from `public/icon.svg`.                                                                                |
+
+## The code reference (TypeDoc)
+
+A searchable site listing every documented function, setting and data shape in `src/`, made from the JSDoc comments in the code.
+
+**Online:** https://jsquared6.github.io/aether-vox/api-docs/. It is rebuilt every time `main` is published.
+
+**On your own computer:** `api-docs/` is left out of git, because it is made from the code. To build it:
+
+```
+npm install        # once
+npm run docs       # builds api-docs/
+```
+
+Then open `api-docs/index.html` in a browser by double-clicking it. It works without internet. The menu on the left follows the folders in `src/`, and the magnifying glass searches by name.
+
+Run `npm run docs` again after changing the code. To document a function of your own, see [docs/HOW-TO.md](docs/HOW-TO.md#document-a-function).
 
 ## Where to read next
 

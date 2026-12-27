@@ -20,6 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - run: cp -r api-docs dist/api-docs # the code reference, built by verify, goes online beside the app
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
